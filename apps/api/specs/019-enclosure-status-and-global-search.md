@@ -1,5 +1,19 @@
 # 019 · enclosure-status-and-global-search
 
+## Enmienda · Consulta administrativa de animales por recinto
+
+- Estado: Aprobada
+- Aprobación funcional: persona solicitante, 2026-11-24, en la conversación sobre `dashboard-012` CA-49 y CA-50.
+- Aplicaciones afectadas: `api`, `dashboard` y `packages/api-client`.
+- **CA-55:** Con `enclosures.manage`, la consulta de un recinto activo o inactivo devuelve solo los animales asignados que aparecen en su conteo administrativo, con los campos de identificación `id`, `name` y `species_name`. Un recinto sin animales devuelve una colección vacía.
+- **CA-56:** La consulta exige autenticación y `enclosures.manage`. Una solicitud autorizada a un recinto inexistente o eliminado devuelve 404.
+- **RN-20:** La consulta es de solo lectura. Aplica el mismo alcance de borrado lógico que `animals_count`. Los nombres nulos se conservan como tales para su presentación. No se exponen datos clínicos.
+
+### Estado actual
+
+- El 2026-11-24 se consultaron en solo lectura `information_schema.COLUMNS` e `information_schema.KEY_COLUMN_USAGE` de `arca_pruebas` usando el conector MySQL instalado en Windows. Se comprobó que `animals.enclosure_id` y `animals.species_id` son claves foráneas obligatorias hacia `enclosures.id` y `species.id`, respectivamente. `animals.name` es nullable, `species.common_name` es obligatorio y las tres tablas tienen `deleted_at`.
+- Coincide con las relaciones documentadas en `docs/database/diccionario-datos.md`, la referencia de `animals.enclosure_id` en DBR-020 y los nombres de columnas de la migración `2026_10_14_000001_rename_tables_and_columns_to_english.php`. El alcance de borrado lógico de la consulta coincide con los modelos usados por el listado administrativo. No se requiere DBR porque se reutiliza el esquema existente.
+
 - App dueña: `api`
 - Apps/paquetes afectados: `api` (dueña de la lógica, las rutas y los permisos); `dashboard` (consumidor: `dashboard-012`); `mobile` y `web` (consumidores del catálogo público, sin cambio de código en esta spec); `packages/api-client` (métodos y tipos, sin lógica de negocio).
 - Estado: Implementada. La parte de recintos depende de DBR-020 («Lista para backend»); la búsqueda global está implementada con plan y tasks aprobados.
@@ -265,3 +279,5 @@ Pedida por el responsable funcional: «busco una noticia y salen primero eventos
 - **Motivo de cancelación en la búsqueda de boletos (`api-022` CA-26, RN-17):** el campo «Motivo de cancelación» muestra la etiqueta del motivo (`cancellation_reason_label`, o «Sin clasificar (anterior)» si el código es nulo), no el texto libre. El comentario no cambia de campo. No cambia el CA de búsqueda de `ticket-history`; solo cambia el valor que se muestra.
 - **Fecha de compra en la zona de negocio (`api-025` RN-02, CA-02):** «Fecha de compra» se formatea con `arca.timezone` en lugar de `config('app.timezone')` (UTC). Corrige el valor de esta spec, que `api-025` ya anotaba como divergencia.
 - Esta nota no añade grupos, permisos ni campos de búsqueda. La implementación la hace `api-022` T-19 y `api-025` T-08.
+
+**Nombre visible del catálogo (CA-23).** El grupo de especies de la búsqueda administrativa devuelve `label` con el valor «Zoopedia» y conserva la clave `section` con el valor `tulanpedia`.

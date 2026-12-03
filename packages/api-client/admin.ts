@@ -8,6 +8,7 @@ import type {
   ConsoleNoticeDto,
   PendingReviewCountsDto,
   DashboardSummaryDto,
+  EnclosureAnimalDto,
   EnclosureDto,
   EnclosureQrRegenerateResponse,
   EnclosureQrResponse,
@@ -368,6 +369,11 @@ export function createAdminApi(http: ExtendedHttpClient) {
     news: content<NewsDto, NewsInput>("news"),
     events: content<EventDto, EventInput>("events"),
     enclosures: {
+      async listAnimals(id: number): Promise<EnclosureAnimalDto[]> {
+        return unwrapList(
+          await http.get<Enveloped<EnclosureAnimalDto[]>>(`${base}/enclosures/${id}/animals`),
+        );
+      },
       async list(): Promise<EnclosureDto[]> {
         return unwrapList(
           await http.get<Enveloped<EnclosureDto[]>>(`${base}/enclosures`),
@@ -504,6 +510,17 @@ export function createAdminApi(http: ExtendedHttpClient) {
       },
       image(id: number): Promise<DownloadedFile> {
         return http.download(`${base}/species-publication-requests/${id}/image`);
+      },
+      async toggleModel3d(
+        id: number,
+        enabled: boolean,
+      ): Promise<SpeciesRequestDetailDto> {
+        return unwrap(
+          await http.patch<Enveloped<SpeciesRequestDetailDto>>(
+            `${base}/species-publication-requests/${id}/model-3d`,
+            { enabled },
+          ),
+        );
       },
     },
     publishedSpecies: {

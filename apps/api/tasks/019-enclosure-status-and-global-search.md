@@ -1,5 +1,11 @@
 # Tareas · 019 · enclosure-status-and-global-search
 
+## Enmienda · Consulta administrativa de animales por recinto
+
+- Plan aprobado en la conversación el 2026-11-24.
+- [x] **T-53** (CA-55, CA-56): exponer lectura administrativa con Action, Resource y permiso vigente. Incorporar método y DTO de `@arca/api-client`.
+- [x] **T-54** (CA-55, CA-56): Pint pasó para los archivos PHP modificados. PHPUnit pasó las dos pruebas de `EnclosureAnimalsTest.php` con 11 aserciones en `arca_pruebas`. El manifiesto de API no declara scripts `lint` ni `test`. El paquete de cliente se verificó con el chequeo de tipos y las pruebas del consumidor.
+
 - Spec: `apps/api/specs/019-enclosure-status-and-global-search.md`
 - Plan: `apps/api/plan/019-enclosure-status-and-global-search.md`
 - DBR: `docs/database/requests/DBR-020-enclosure-status-soft-delete.md` («Lista para backend» (aplicada en `arca_pruebas`, lote 12, por el responsable funcional como responsable de BD por delegación))
@@ -376,3 +382,5 @@ Reglas: T-31 a T-46 hechas con la evidencia de abajo; T-47 pendiente (PR y commi
 - Segunda corrida: `GlobalSearchRanking|Normalization|Relevance|Results|EnclosureStatusSearchCoverage` 15 tests en verde (210 aserciones); `GlobalSearchUsers|Records|Tulanpedia|ReadOnly|Typo|Match|Fields|Cap|Throttle|Security|Validation|AdminCoverage` 24 tests en verde (301 aserciones).
 - Pint aplicado a `app/Actions/Admin/Search` y `tests/Feature/Admin`: passed.
 - Desviaciones: las frases (CA-51, CA-52) deben empezar en el inicio de una palabra (no dentro de «pelobo» para «lobo»); `best_score` de un título literal incluye B = 2 porque la frase empieza el título; id exacto = 100010044. Frase solo con 2 o más palabras.
+
+**Nombre visible del catálogo (CA-23).** Comprobar el nombre «Zoopedia» en las pruebas de CA-23.

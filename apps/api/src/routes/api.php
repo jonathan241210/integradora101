@@ -83,6 +83,10 @@ Route::prefix('staff')->name('staff.')->group(function () {
             Route::post('clinical-evaluations', [ClinicalEvaluationController::class, 'store'])->name('clinical-evaluations.store');
             Route::post('sync/operations', [StaffSyncController::class, 'operations'])->name('sync.operations');
         });
+
+        Route::middleware(['permission:animals.update', 'throttle:staff-api'])->group(function () {
+            Route::patch('animals/{animal}', [AnimalController::class, 'update'])->whereNumber('animal')->name('animals.update');
+        });
     });
 });
 
@@ -229,6 +233,7 @@ Route::prefix('admin')
 
         Route::middleware('permission:enclosures.manage')->group(function () {
             Route::get('enclosures', [AdminEnclosureController::class, 'index'])->name('enclosures.index');
+            Route::get('enclosures/{enclosure}/animals', [AdminEnclosureController::class, 'animals'])->name('enclosures.animals.index');
             Route::post('enclosures', [AdminEnclosureController::class, 'store'])->middleware('step-up:none')->name('enclosures.store');
             Route::patch('enclosures/{enclosure}', [AdminEnclosureController::class, 'update'])->middleware('step-up:none')->name('enclosures.update');
             Route::patch('enclosures/{enclosure}/status', [AdminEnclosureController::class, 'status'])->middleware('step-up:none')->name('enclosures.status');
@@ -315,6 +320,8 @@ Route::prefix('admin')
                 ->whereNumber('id')->middleware('step-up:none')->name('species-publication-requests.reject');
             Route::post('species-publication-requests/{id}/accept', [SpeciesPublicationRequestController::class, 'accept'])
                 ->whereNumber('id')->middleware('step-up:none')->name('species-publication-requests.accept');
+            Route::patch('species-publication-requests/{id}/model-3d', [SpeciesPublicationRequestController::class, 'toggleModel3d'])
+                ->whereNumber('id')->middleware('step-up:none')->name('species-publication-requests.model-3d.update');
 
             Route::get('published-species', [PublishedSpeciesController::class, 'index'])
                 ->name('published-species.index');

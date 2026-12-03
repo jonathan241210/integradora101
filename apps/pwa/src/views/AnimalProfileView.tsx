@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Dialog } from '@arca/ui';
+import { Alert, Badge, Button, Card, Dialog, SelectField, TextAreaField } from '@arca/ui';
 import { Fragment, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { exportSheetPdf } from '@/viewmodels/pdfExport';
@@ -19,6 +19,24 @@ const evaluationLabels: Record<string, { label: string; tone: 'success' | 'warni
   Historia_Clinica_Completa: { label: 'Diagnóstico intenso', tone: 'warning' },
   Revision_Rapida: { label: 'Diagnóstico rápido / revisión', tone: 'info' },
 };
+
+const STAY_STATUS_LABELS: Record<string, string> = {
+  Cuarentena_Ingreso: 'Cuarentena de ingreso',
+  Permanente: 'Permanente',
+  Resguardo_Profepa: 'Resguardo Profepa',
+  Liberado: 'Liberado',
+  Trasladado: 'Trasladado',
+};
+
+const STAY_STATUS_TRANSITIONS: Record<string, string[]> = {
+  Cuarentena_Ingreso: ['Permanente', 'Resguardo_Profepa'],
+  Permanente: ['Resguardo_Profepa', 'Trasladado', 'Liberado'],
+  Resguardo_Profepa: ['Permanente', 'Trasladado', 'Liberado'],
+  Trasladado: [],
+  Liberado: [],
+};
+
+const NON_VISITABLE_STATUSES = new Set(['Resguardo_Profepa', 'Trasladado', 'Liberado']);
 
 const systemLabels: Record<string, string> = {
   'general-condition': 'Condición física general',
@@ -142,7 +160,7 @@ function RestraintTables({ restraints }: { restraints: Restraint[] }) {
         <>
           <h4>Contención química</h4>
           <div className="table-scroll">
-            <table className="profile-table">
+            <table className="profile-table responsive-table">
               <thead>
                 <tr>
                   <th scope="col">Medicamento</th>
@@ -155,11 +173,11 @@ function RestraintTables({ restraints }: { restraints: Restraint[] }) {
               <tbody>
                 {chemical.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.drug ?? '—'}</td>
-                    <td>{item.dose_mg_per_kg ?? '—'}</td>
-                    <td>{item.dose_ml ?? '—'}</td>
-                    <td>{item.administered_time ? item.administered_time.slice(0, 5) : '—'}</td>
-                    <td>{item.notes ?? '—'}</td>
+                    <td data-label="Medicamento">{item.drug ?? '—'}</td>
+                    <td data-label="Dosis (mg/kg)">{item.dose_mg_per_kg ?? '—'}</td>
+                    <td data-label="Dosis (ml)">{item.dose_ml ?? '—'}</td>
+                    <td data-label="Hora">{item.administered_time ? item.administered_time.slice(0, 5) : '—'}</td>
+                    <td data-label="Observaciones">{item.notes ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -173,7 +191,7 @@ function RestraintTables({ restraints }: { restraints: Restraint[] }) {
           <h4>Contención física</h4>
           {physicalMethods.length > 0 ? (
             <div className="table-scroll">
-              <table className="profile-table">
+              <table className="profile-table responsive-table responsive-table--compact">
                 <thead>
                   <tr>
                     <th scope="col">Método</th>
@@ -183,8 +201,8 @@ function RestraintTables({ restraints }: { restraints: Restraint[] }) {
                 <tbody>
                   {physicalMethods.map(([label, value]) => (
                     <tr key={label}>
-                      <td>{label}</td>
-                      <td>{yesNo(value)}</td>
+                      <td data-label="Método">{label}</td>
+                      <td data-label="Aplicado">{yesNo(value)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -605,7 +623,7 @@ export function AnimalProfileView({
   mvzName?: string;
 }) {
   const { animal, loading, error, reload } = useAnimal(animalId, userScope);
-  const { uploadAnimalPhoto } = useAnimalActions();
+  const { uploadAnimalPhoto, updateAnimalStatus } = useAnimalActions();
   const { error: printError } = usePrintDocument();
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState('');
@@ -613,6 +631,66 @@ export function AnimalProfileView({
   const [singlePdfEvaluation, setSinglePdfEvaluation] = useState<AnimalEvaluation | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoMessage, setPhotoMessage] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editStayStatus, setEditStayStatus] = useState('');
+  const [editCanReceiveVisits, setEditCanReceiveVisits] = useState<'0' | '1'>('1');
+  const [editReason, setEditReason] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [editSuccess, setEditSuccess] = useState('');
+
+  const openEditDialog = () => {
+    if (!animal) return;
+    setEditStayStatus(animal.stay_status ?? '');
+    const visits = animal.can_receive_visits === 0 || animal.can_receive_visits === false ? '0' : '1';
+    setEditCanReceiveVisits(visits);
+    setEditReason('');
+    setEditError('');
+    setEditSuccess('');
+    setEditOpen(true);
+  };
+
+  const handleEditStayStatusChange = (value: string) => {
+    setEditStayStatus(value);
+    if (NON_VISITABLE_STATUSES.has(value)) {
+      setEditCanReceiveVisits('0');
+    }
+  };
+
+  const submitEdit = async () => {
+    if (!animal) return;
+    setEditSaving(true);
+    setEditError('');
+    setEditSuccess('');
+    try {
+      const nextStatus = editStayStatus;
+      const nextVisits = NON_VISITABLE_STATUSES.has(nextStatus) ? 0 : (editCanReceiveVisits === '1' ? 1 : 0);
+      const payload: { stay_status?: string; can_receive_visits?: 0 | 1; reason?: string } = {};
+      if (nextStatus !== (animal.stay_status ?? '')) {
+        payload.stay_status = nextStatus;
+        payload.reason = editReason.trim();
+      }
+      if (nextVisits !== (animal.can_receive_visits === 0 || animal.can_receive_visits === false ? 0 : 1)) {
+        payload.can_receive_visits = nextVisits;
+      }
+      if (!payload.stay_status && payload.can_receive_visits === undefined) {
+        setEditError('No hay cambios para guardar.');
+        return;
+      }
+      if (payload.stay_status && !payload.reason) {
+        setEditError('Indica el motivo del cambio de estatus.');
+        return;
+      }
+      await updateAnimalStatus(animal.id, payload);
+      setEditSuccess('Estatus actualizado correctamente.');
+      setEditOpen(false);
+      await reload();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'No se pudo actualizar el estatus.');
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   const downloadFullPdf = async () => {
     const sheet = document.getElementById('profile-full-sheet');
@@ -690,6 +768,55 @@ export function AnimalProfileView({
       </div>
       {(printError || pdfError) && <Alert className="no-print" role="alert">{printError || pdfError}</Alert>}
       {photoMessage && <Alert className="no-print" role="status">{photoMessage}</Alert>}
+      {editSuccess && <Alert className="no-print" role="status">{editSuccess}</Alert>}
+      <Dialog
+        open={editOpen}
+        title="Editar estado y exhibición"
+        className="no-print"
+        onClose={() => { if (!editSaving) setEditOpen(false); }}
+      >
+        <div className="data-form">
+          {editError && <Alert role="alert">{editError}</Alert>}
+          <SelectField
+            label="Estatus de estancia"
+            name="edit-stay-status"
+            value={editStayStatus}
+            onChange={(e) => handleEditStayStatusChange(e.currentTarget.value)}
+          >
+            {(animal.stay_status ? [animal.stay_status, ...(STAY_STATUS_TRANSITIONS[animal.stay_status] ?? [])] : Object.keys(STAY_STATUS_LABELS))
+              .filter((value, index, arr) => arr.indexOf(value) === index)
+              .map((value) => (
+                <option key={value} value={value}>{STAY_STATUS_LABELS[value] ?? value}</option>
+              ))}
+          </SelectField>
+          <SelectField
+            label="¿Puede recibir visitas?"
+            name="edit-can-receive-visits"
+            value={NON_VISITABLE_STATUSES.has(editStayStatus) ? '0' : editCanReceiveVisits}
+            onChange={(e) => setEditCanReceiveVisits(e.currentTarget.value as '0' | '1')}
+            disabled={NON_VISITABLE_STATUSES.has(editStayStatus)}
+          >
+            <option value="1">Sí</option>
+            <option value="0">No</option>
+          </SelectField>
+          {editStayStatus !== (animal.stay_status ?? '') && (
+            <TextAreaField
+              label="Motivo del cambio de estatus"
+              name="edit-reason"
+              value={editReason}
+              onChange={(e) => setEditReason(e.currentTarget.value)}
+              placeholder="Describe el motivo del cambio"
+              required
+            />
+          )}
+          <div className="form-actions">
+            <Button type="button" variant="secondary" onClick={() => setEditOpen(false)} disabled={editSaving}>Cancelar</Button>
+            <Button type="button" variant="primary" onClick={() => void submitEdit()} disabled={editSaving}>
+              {editSaving ? <Spinner label="Guardando…" /> : 'Guardar cambios'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
       {createPortal(<ProfilePrintSheet animal={animal} />, document.body)}
       {singlePdfEvaluation && createPortal(<SingleEvaluationPrintSheet animal={animal} evaluation={singlePdfEvaluation} />, document.body)}
 
@@ -711,8 +838,14 @@ export function AnimalProfileView({
           </p>
           <div className="profile-badges">
             {animal.sex && <Badge tone="info">{sexLabels[animal.sex] ?? animal.sex}</Badge>}
-            {animal.stay_status && <Badge tone="neutral">{animal.stay_status.replace(/_/g, ' ')}</Badge>}
+            {animal.stay_status && <Badge tone="neutral">{STAY_STATUS_LABELS[animal.stay_status] ?? animal.stay_status.replace(/_/g, ' ')}</Badge>}
+            <Badge tone={animal.can_receive_visits === 0 || animal.can_receive_visits === false ? 'warning' : 'success'}>
+              {animal.can_receive_visits === 0 || animal.can_receive_visits === false ? 'No recibe visitas' : 'Puede recibir visitas'}
+            </Badge>
             {animal.enclosure && <Badge tone="success">{animal.enclosure}</Badge>}
+          </div>
+          <div className="profile-hero-actions">
+            <Button type="button" variant="secondary" onClick={openEditDialog}>Editar estado y exhibición</Button>
           </div>
         </div>
       </Card>
@@ -755,7 +888,7 @@ export function AnimalProfileView({
           <p className="profile-muted">Este animal aún no tiene diagnósticos ni revisiones registrados.</p>
         ) : (
           <div className="table-scroll">
-            <table className="profile-table">
+            <table className="profile-table responsive-table profile-history-table">
               <thead>
                 <tr>
                   <th scope="col">Fecha</th>
@@ -783,14 +916,14 @@ export function AnimalProfileView({
                   return (
                     <Fragment key={evaluation.id}>
                       <tr>
-                        <td>{formatDate(evaluation.evaluation_date)}</td>
-                        <td><Badge tone={kind.tone}>{kind.label}</Badge></td>
-                        <td>{summary.length > 80 ? `${summary.slice(0, 80)}…` : summary}</td>
-                        <td>{followUpStatusLabel(evaluation.follow_up_status)}</td>
-                        <td>{evaluation.next_review_date ? shortDate(evaluation.next_review_date) : '—'}</td>
-                        <td>{evaluation.veterinarian ?? '—'}</td>
-                        <td>
-                          <div className="form-actions" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <td data-label="Fecha">{formatDate(evaluation.evaluation_date)}</td>
+                        <td data-label="Tipo"><Badge tone={kind.tone}>{kind.label}</Badge></td>
+                        <td data-label="Motivo / diagnóstico">{summary.length > 80 ? `${summary.slice(0, 80)}…` : summary}</td>
+                        <td data-label="Estado">{followUpStatusLabel(evaluation.follow_up_status)}</td>
+                        <td data-label="Próxima revisión">{evaluation.next_review_date ? shortDate(evaluation.next_review_date) : '—'}</td>
+                        <td data-label="MVZ">{evaluation.veterinarian ?? '—'}</td>
+                        <td data-label="Acciones">
+                          <div className="profile-row-actions">
                             <Button
                               type="button"
                               variant="ghost"
@@ -810,8 +943,8 @@ export function AnimalProfileView({
                         </td>
                       </tr>
                       {open && (
-                        <tr>
-                          <td colSpan={7}>
+                        <tr className="profile-evaluation-row">
+                          <td colSpan={7} className="profile-evaluation-cell">
                             <EvaluationItem evaluation={evaluation} />
                           </td>
                         </tr>
