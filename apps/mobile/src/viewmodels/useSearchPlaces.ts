@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FOOD_SERVICE_MAP_ID } from '../constants/zoo';
 import type { MapPlace } from '../models';
-import { createMapRepository } from '../repositories';
+import { createMapRepository, type MapRepository } from '../repositories';
 import type { SearchPlaceResult } from '../screens/SearchScreen';
 import { toZooPlaceMarker } from './useMapMarkers';
 
@@ -17,12 +17,12 @@ function mapPlaceToSearchResult(place: MapPlace): SearchPlaceResult {
   };
 }
 
-export function useSearchPlaces() {
+export function useSearchPlaces(repository: Pick<MapRepository, 'getPlaces' | 'getZooPlaces'> = mapRepository) {
   const [places, setPlaces] = useState<SearchPlaceResult[]>([]);
 
   useEffect(() => {
     let isActive = true;
-    Promise.all([mapRepository.getPlaces(), mapRepository.getZooPlaces().catch(() => [])])
+    Promise.all([repository.getPlaces(), repository.getZooPlaces().catch(() => [])])
       .then(([mapPlaces, zooPlaces]) => {
         if (!isActive) return;
         const zooMarkers = zooPlaces
@@ -53,7 +53,7 @@ export function useSearchPlaces() {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [repository]);
 
   return places;
 }
