@@ -308,6 +308,16 @@ describe('avisos push del visitante', () => {
     expect(order).toEqual(['delete', 'delete-account']);
   });
 
+  it('CA-07 cierra la sesión local aunque falle la baja remota del token de avisos', async () => {
+    await accountSession.login('correo@ejemplo.com', 'secreta');
+    const remove = jest.fn().mockRejectedValue(new Error('sin red'));
+    await preparePushRegistration(client({ deletePushToken: remove }), port());
+    await accountSession.logout();
+    expect(remove).toHaveBeenCalledWith('ExponentPushToken[test]');
+    expect(accountSession.getStatus()).toBe('guest');
+    expect(accountSession.peekProfile()).toBeNull();
+  });
+
   it('CA-08 declara los canales y conserva el título y el cuerpo', async () => {
     const captured: {
       handler: ((notification: IncomingNotification) => Promise<{ shouldShowBanner: boolean; shouldShowList: boolean }>) | null;

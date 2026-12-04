@@ -9,6 +9,8 @@
 - Dependencias de contrato: `api-018` y DBR-018 (Lista para backend). El plan y las tasks están aprobados. La verificación y el pull quedaron confirmados (T-16).
 - El plan y las tasks están aprobados. La verificación y el pull quedaron confirmados. Esta nota no cambia el estado a Implementada: la definición de hecho de la spec sigue siendo la que cierra ese paso.
 
+> [Mobile-019](019-visitor-presentation-fixes.md) bloquea el alta desde fichas de especies por descubrir y oculta los favoritos bloqueados de Inicio.
+
 ## Problema y contexto
 
 `mobile-002` CA-16 guarda el corazón en el teléfono (`visitor.favorite-animal-ids`) y no lo envía al servidor. Esa lista se pierde al cambiar de teléfono y se queda en el aparato si entra otra cuenta.

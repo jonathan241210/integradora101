@@ -127,7 +127,7 @@ Las pruebas, el chequeo de tipos y la exportación JavaScript no necesitan telé
 
 ## Cuenta del visitante
 
-La spec 004 tiene sesión, registro, verificación, recuperación, edición, cambio de contraseña y borrado. Usa una cuenta de visitante del ambiente que vas a probar. El [contrato de autenticación](../api/docs/visitante-autenticacion.md) describe el correo y la recuperación.
+La spec 004 tiene sesión, registro, verificación, recuperación, edición, cambio de contraseña y borrado. Usa una cuenta de visitante del ambiente que vas a probar. La [guía de correo de la API](../api/docs/visitante-autenticacion.md#correos-de-verificación-y-recuperación) indica los valores del `.env`, la plantilla de mensajes y cómo comprobar su entrega.
 
 ### Sin API
 

@@ -1,5 +1,6 @@
 import type { ApiError } from '@arca/api-client';
-import { publishSharedProgress } from '../repositories/sharedProgress';
+import { readSharedProgress, recordSharedDiscovery, sharedProgressGeneration } from '../repositories/sharedProgress';
+import { loadAnimalCatalog } from '../repositories/animalCatalog';
 import { MemoryKeyValueStorage, defaultStorage, type KeyValueStorage } from '../repositories/storage';
 import {
   isOfflineError,
@@ -41,19 +42,37 @@ const TITLES: Record<ScanPresentation['kind'], string> = {
 };
 
 type Sender = ProgressRepository['discover'];
+type Delivery = { clientScanId: string; presentation: ScanPresentation };
 
 function presentation(kind: ScanPresentation['kind'], message: string, extra?: Pick<ScanPresentation, 'pointsAwarded' | 'newSpecies' | 'unlockedSpecies' | 'alreadyKnownSpecies'>): ScanPresentation {
   return { kind, title: TITLES[kind], message, ...extra };
 }
 
-export function createScanQueue(storage: KeyValueStorage, discover?: Sender, onRecorded?: () => Promise<void>) {
+export function createScanQueue(
+  storage: KeyValueStorage,
+  discover?: Sender,
+  onRecorded?: (outcome: DiscoveryOutcome, scannedAt: string, generation: number) => Promise<void>,
+) {
   const send = discover;
+  let writes = Promise.resolve();
+  let flight: Promise<Delivery[]> | null = null;
+  let queueGeneration = 0;
 
   async function read(): Promise<QueuedScan[]> {
     const raw = await storage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as QueuedScan[];
-    return Array.isArray(parsed) ? parsed : [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((item): item is QueuedScan => (
+        item?.pending === true
+        && typeof item.code === 'string'
+        && typeof item.clientScanId === 'string'
+        && typeof item.scannedAt === 'string'
+      ));
+    } catch {
+      return [];
+    }
   }
 
   async function write(items: QueuedScan[]) {
@@ -64,19 +83,27 @@ export function createScanQueue(storage: KeyValueStorage, discover?: Sender, onR
     await storage.setItem(STORAGE_KEY, JSON.stringify(items));
   }
 
+  function updateQueue(update: (items: QueuedScan[]) => QueuedScan[]): Promise<void> {
+    const next = writes.then(async () => write(update(await read())));
+    writes = next.catch(() => undefined);
+    return next;
+  }
+
   async function deliver(item: QueuedScan): Promise<ScanPresentation> {
     if (!send) {
       return presentation('pending', 'El escaneo queda pendiente hasta que haya conexión.');
     }
+    const generation = sharedProgressGeneration();
     try {
       const outcome = await send({
         code: item.code,
         scannedAt: item.scannedAt,
         clientScanId: item.clientScanId,
       });
-      const current = await read();
-      await write(current.filter((queued) => queued.clientScanId !== item.clientScanId));
-      if (onRecorded && outcome.result === 'discovered') await onRecorded();
+      await updateQueue((current) => current.filter((queued) => queued.clientScanId !== item.clientScanId)).catch(() => undefined);
+      if (onRecorded && outcome.result === 'discovered') {
+        void Promise.resolve().then(() => onRecorded(outcome, item.scannedAt, generation)).catch(() => undefined);
+      }
       return presentation(outcome.result, outcome.message, {
         pointsAwarded: outcome.pointsAwarded,
         newSpecies: outcome.newSpecies,
@@ -94,12 +121,34 @@ export function createScanQueue(storage: KeyValueStorage, discover?: Sender, onR
     }
   }
 
+  async function deliverPending(generation: number): Promise<Delivery[]> {
+    await writes;
+    const results: Delivery[] = [];
+    for (const item of await read()) {
+      if (generation !== queueGeneration) break;
+      const result = await deliver(item);
+      results.push({ clientScanId: item.clientScanId, presentation: result });
+      if (result.kind === 'pending' || result.kind === 'rate_limited') break;
+    }
+    return results;
+  }
+
+  function flushPending(): Promise<Delivery[]> {
+    if (flight) return flight;
+    flight = deliverPending(queueGeneration).finally(() => { flight = null; });
+    return flight;
+  }
+
   return {
     async list(): Promise<QueuedScan[]> {
+      await writes;
       return read();
     },
     async clear() {
-      await storage.removeItem(STORAGE_KEY);
+      queueGeneration += 1;
+      const cleared = writes.then(() => storage.removeItem(STORAGE_KEY));
+      writes = cleared.catch(() => undefined);
+      await cleared;
     },
     async enqueue(code: string, now: Date = new Date()): Promise<QueuedScan> {
       const item: QueuedScan = {
@@ -108,23 +157,24 @@ export function createScanQueue(storage: KeyValueStorage, discover?: Sender, onR
         clientScanId: createClientScanId(),
         pending: true,
       };
-      await write([...(await read()), item]);
+      await updateQueue((items) => [...items, item]);
       return item;
     },
     async submit(code: string, now: Date = new Date()): Promise<ScanPresentation> {
-      await this.enqueue(code, now);
-      const results = await this.flush();
-      return results.at(-1) ?? presentation('pending', 'El escaneo queda pendiente hasta que haya conexión.');
+      const generation = queueGeneration;
+      const { clientScanId } = await this.enqueue(code, now);
+      const resultForScan = (batch: Delivery[]) => {
+        const own = batch.find((delivery) => delivery.clientScanId === clientScanId)?.presentation;
+        const last = batch.at(-1)?.presentation;
+        return own ?? (last?.kind === 'pending' || last?.kind === 'rate_limited' ? last : undefined);
+      };
+      const result = resultForScan(await flushPending());
+      if (result) return result;
+      const next = generation === queueGeneration ? resultForScan(await flushPending()) : undefined;
+      return next ?? presentation('pending', 'El escaneo queda pendiente hasta que haya conexión.');
     },
     async flush(): Promise<ScanPresentation[]> {
-      const results: ScanPresentation[] = [];
-      const pending = await read();
-      for (const item of pending) {
-        const result = await deliver(item);
-        results.push(result);
-        if (result.kind === 'pending' || result.kind === 'rate_limited') break;
-      }
-      return results;
+      return (await flushPending()).map((delivery) => delivery.presentation);
     },
     async retry(): Promise<ScanPresentation[]> {
       return this.flush();
@@ -144,9 +194,10 @@ function createClientScanId(): string {
 
 const memoryQueue = new MemoryKeyValueStorage();
 
-async function reloadSharedProgress(): Promise<void> {
-  if (!progressRepository) return;
-  publishSharedProgress(progressRepository, await progressRepository.load());
+async function reloadSharedProgress(outcome: DiscoveryOutcome, scannedAt: string, generation: number): Promise<void> {
+  if (!progressRepository || generation !== sharedProgressGeneration()) return;
+  recordSharedDiscovery(progressRepository, outcome, scannedAt);
+  await Promise.allSettled([readSharedProgress(progressRepository, true), loadAnimalCatalog(true)]);
 }
 
 export const scanQueue = createScanQueue(

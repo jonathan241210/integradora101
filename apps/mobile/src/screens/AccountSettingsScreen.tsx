@@ -68,7 +68,7 @@ export function AccountSettingsScreen({
         <TextField label="Apodo" value={nickname} onChangeText={onNicknameChange} autoCapitalize="words" />
         {notice ? <AppText variant="small">{notice}</AppText> : null}
         {error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
-        <Button label="Guardar perfil" onPress={onSave} disabled={busy} />
+        <Button label="Guardar perfil" compact onPress={onSave} disabled={busy} />
         <Card style={styles.actions}>
           <Pressable accessibilityRole="button" accessibilityLabel="Cambiar contraseña" onPress={onChangePassword} style={styles.actionRow}>
             <AppText variant="body" style={styles.actionLabel}>Cambiar contraseña</AppText>
@@ -87,7 +87,7 @@ export function AccountSettingsScreen({
           <View style={styles.sheet} onStartShouldSetResponder={() => true}>
             <AppText variant="subheading" center>Elige tu avatar</AppText>
             <AvatarPicker value={avatarCode} onChange={chooseAvatar} />
-            <Button label="Cerrar" variant="outline" onPress={() => setPickerOpen(false)} />
+            <Button label="Cerrar" variant="outline" compact onPress={() => setPickerOpen(false)} />
           </View>
         </View>
       </Modal>

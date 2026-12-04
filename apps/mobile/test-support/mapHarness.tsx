@@ -14,6 +14,7 @@ interface LiveMapProps {
 
 export function LiveMap({ repository = defaultMapRepository, focus, userPosition }: LiveMapProps) {
   const {
+    places,
     sections,
     filteredPlaces,
     zooPlaces,
@@ -42,6 +43,7 @@ export function LiveMap({ repository = defaultMapRepository, focus, userPosition
 
   return (
     <MapScreen
+      places={places}
       sections={sections}
       filteredPlaces={filteredPlaces}
       zooPlaces={zooPlaces}

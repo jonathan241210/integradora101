@@ -36,13 +36,13 @@ export function ResetPasswordScreen({
         <BackButton onPress={onBackPress} accessibilityLabel="Volver a solicitar el código" />
         <AppText variant="title">Nueva contraseña</AppText>
         <AppText variant="body" color="textMuted">
-          {email ? `Código para ${email}. Revisa tu correo y escribe los 6 dígitos.` : 'Escribe el código de 6 dígitos enviado a tu correo.'}
+          {email ? `Si hay una cuenta con ${email}, recibirás un código de 6 dígitos.` : 'Escribe el código de 6 dígitos enviado a tu correo.'}
         </AppText>
         <TextField label="Código" value={code} onChangeText={onCodeChange} keyboardType="number-pad" maxLength={6} placeholder="000000" />
         <TextField label="Nueva contraseña" value={password} onChangeText={onPasswordChange} secureTextEntry />
         <TextField label="Confirmar contraseña" value={confirmation} onChangeText={onConfirmationChange} secureTextEntry />
         {error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
-        <Button label="Restablecer contraseña" onPress={onSubmit} disabled={busy} />
+        <Button label="Restablecer contraseña" onPress={onSubmit} disabled={busy} style={styles.action} />
       </View>
     </ScreenContainer>
   );
@@ -50,4 +50,5 @@ export function ResetPasswordScreen({
 
 const styles = StyleSheet.create({
   page: { padding: spacing.lg, gap: spacing.md },
+  action: { alignSelf: 'flex-start', paddingHorizontal: spacing.lg },
 });

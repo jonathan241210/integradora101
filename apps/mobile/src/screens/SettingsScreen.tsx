@@ -142,7 +142,7 @@ export function SettingsScreen({
           <SettingsLink icon="help-outline" label="Ayuda y soporte" onPress={onHelpPress} />
           <SettingsLink icon="information-circle-outline" label="Acerca de ARCA-NB" detail="v1.0.0" onPress={onAboutPress} />
         </Card>
-        <Button label="Cerrar sesión" variant="outline" onPress={onLogout} disabled={busy} />
+        <Button label="Cerrar sesión" variant="outline" compact onPress={onLogout} disabled={busy} />
       </View>
     </ScreenContainer>
   );

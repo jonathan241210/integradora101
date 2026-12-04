@@ -28,7 +28,7 @@ export function ChangePasswordScreen(props: ChangePasswordScreenProps) {
         <TextField label="Confirmar contraseña" value={props.confirmation} onChangeText={props.onConfirmationChange} secureTextEntry />
         {props.notice ? <AppText variant="small">{props.notice}</AppText> : null}
         {props.error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{props.error}</AppText> : null}
-        <Button label="Guardar contraseña" onPress={props.onSubmit} disabled={props.busy} />
+        <Button label="Guardar contraseña" compact onPress={props.onSubmit} disabled={props.busy} />
       </View>
     </ScreenContainer>
   );

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { AppText, BackButton, Button, Icon, ScreenContainer, TextField } from '../components/ui';
 import { AvatarCode } from '../constants/avatarCatalog';
 import { colors, radius, spacing } from '../theme/tokens';
+import { PASSWORD_REQUIREMENTS, validateRegistrationStep, type RegistrationField, type RegistrationIssue } from '../viewmodels/authForm';
 
 const STEPS = ['Tus datos', 'Tu acceso', 'Tu avatar'] as const;
 
@@ -23,8 +24,6 @@ function CheckRow({ checked, label, onPress }: { checked: boolean; label: string
     </Pressable>
   );
 }
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 interface RegisterScreenProps {
   firstName: string;
   nickname: string;
@@ -35,6 +34,7 @@ interface RegisterScreenProps {
   isAdult: boolean;
   acceptedPrivacy: boolean;
   error: string | null;
+  serverIssue?: RegistrationIssue | null;
   onFirstNameChange: (value: string) => void;
   onNicknameChange: (value: string) => void;
   onEmailChange: (value: string) => void;
@@ -59,6 +59,7 @@ export function RegisterScreen({
   isAdult,
   acceptedPrivacy,
   error,
+  serverIssue,
   onFirstNameChange,
   onNicknameChange,
   onEmailChange,
@@ -73,39 +74,25 @@ export function RegisterScreen({
   busy = false,
 }: RegisterScreenProps) {
   const [step, setStep] = useState(0);
-  const [stepError, setStepError] = useState<string | null>(null);
-  const notice = stepError ?? error;
+  const [issue, setIssue] = useState<RegistrationIssue | null>(null);
+
+  useEffect(() => {
+    if (!serverIssue) return;
+    setStep(serverIssue.step);
+    setIssue(serverIssue);
+  }, [serverIssue]);
+
+  const fieldError = (field: RegistrationField) => issue?.field === field ? issue.message : undefined;
+  const notice = fieldError('is_adult') ?? fieldError('privacy_notice_version') ?? fieldError('avatar_code') ?? error;
 
   const continueStep = () => {
-    if (step === 0) {
-      if (!firstName.trim() || !nickname.trim() || !email.trim()) {
-        setStepError('Completa nombre, apodo y correo.');
-        return;
-      }
-      if (!EMAIL_PATTERN.test(email.trim())) {
-        setStepError('Escribe un correo válido.');
-        return;
-      }
+    const validation = validateRegistrationStep(step, { firstName, nickname, email, password, confirmation, isAdult, acceptedPrivacy, avatarCode });
+    setIssue(validation);
+    if (validation) return;
+    if (step === STEPS.length - 1) {
+      onSubmit();
+      return;
     }
-    if (step === 1) {
-      if (!password || !confirmation) {
-        setStepError('Escribe la contraseña y confírmala.');
-        return;
-      }
-      if (password !== confirmation) {
-        setStepError('La confirmación no coincide con la contraseña.');
-        return;
-      }
-      if (!isAdult) {
-        setStepError('Confirma que eres mayor de 18 años.');
-        return;
-      }
-      if (!acceptedPrivacy) {
-        setStepError('Acepta el aviso de privacidad.');
-        return;
-      }
-    }
-    setStepError(null);
     setStep((current) => Math.min(current + 1, STEPS.length - 1));
   };
 
@@ -123,16 +110,17 @@ export function RegisterScreen({
 
         {step === 0 ? (
           <View style={styles.section}>
-            <TextField label="Nombre" value={firstName} onChangeText={onFirstNameChange} autoCapitalize="words" />
-            <TextField label="Apodo" value={nickname} onChangeText={onNicknameChange} autoCapitalize="words" />
-            <TextField label="Correo electrónico" value={email} onChangeText={onEmailChange} placeholder="correo@ejemplo.com" keyboardType="email-address" />
+            <TextField label="Nombre" value={firstName} onChangeText={onFirstNameChange} autoCapitalize="words" error={fieldError('first_name')} />
+            <TextField label="Apodo" value={nickname} onChangeText={onNicknameChange} autoCapitalize="words" error={fieldError('nickname')} />
+            <TextField label="Correo electrónico" value={email} onChangeText={onEmailChange} placeholder="correo@ejemplo.com" keyboardType="email-address" error={fieldError('email')} />
           </View>
         ) : null}
 
         {step === 1 ? (
           <View style={styles.section}>
-            <TextField label="Contraseña" value={password} onChangeText={onPasswordChange} secureTextEntry />
-            <TextField label="Confirmar contraseña" value={confirmation} onChangeText={onConfirmationChange} secureTextEntry />
+            <TextField label="Contraseña" value={password} onChangeText={onPasswordChange} secureTextEntry error={fieldError('password')} />
+            {fieldError('password') !== PASSWORD_REQUIREMENTS ? <AppText variant="small" color="textMuted">{PASSWORD_REQUIREMENTS}</AppText> : null}
+            <TextField label="Confirmar contraseña" value={confirmation} onChangeText={onConfirmationChange} secureTextEntry error={fieldError('password_confirmation')} />
             <CheckRow checked={isAdult} label="Soy mayor de 18 años" onPress={onToggleAdult} />
             <CheckRow checked={acceptedPrivacy} label="Acepto el aviso de privacidad" onPress={onTogglePrivacy} />
             <Pressable accessibilityRole="button" accessibilityLabel="Leer aviso de privacidad" onPress={onOpenPrivacy}>
@@ -155,14 +143,14 @@ export function RegisterScreen({
               accessibilityRole="button"
               accessibilityLabel="Anterior"
               disabled={busy}
-              onPress={() => { setStepError(null); setStep((current) => current - 1); }}
+              onPress={() => { setIssue(null); setStep((current) => current - 1); }}
               style={styles.arrow}
             >
               <Icon name="arrow-back" size={22} color={colors.textOnPrimary} />
             </Pressable>
           ) : <View style={styles.arrowSpacer} />}
           {step === STEPS.length - 1 ? (
-            <Button label="Crear cuenta" onPress={onSubmit} disabled={busy} style={styles.create} />
+            <Button label="Crear cuenta" onPress={continueStep} disabled={busy} style={styles.create} />
           ) : <View style={styles.createSlot} />}
           {step < STEPS.length - 1 ? (
             <Pressable

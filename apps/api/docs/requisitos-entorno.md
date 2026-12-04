@@ -81,3 +81,5 @@ curl -fsS "$ApiOrigin/api/v1/enclosures"
 En Windows, puedes abrir `/up` en el navegador o usar `curl.exe -fsS -o NUL "$ApiOrigin/up"`. `/up` comprueba que Laravel responde. Los recursos bajo `/api/v1` deben responder `200` con JSON y comprueban también la lectura de datos. Si necesitas ver animales en la colección, confirma que haya especies publicadas vinculadas a animales visitables en recintos activos. Abre una `image_url` no vacía del catálogo desde el teléfono para comprobar que su host y el enlace de medios son accesibles.
 
 Para probar el registro, usa una cuenta de prueba y el [flujo de correo del visitante](visitante-autenticacion.md). El paso de Expo y la selección de `EXPO_PUBLIC_API_URL` están en la [guía móvil](../../mobile/README.md).
+
+Para completar las variables de correo y push del `.env`, consulta la [tabla SMTP](visitante-autenticacion.md#correos-de-verificación-y-recuperación) y la [tabla de Expo y certificados](visitante-push.md#variables-de-push).

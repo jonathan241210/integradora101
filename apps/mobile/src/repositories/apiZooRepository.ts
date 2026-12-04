@@ -13,11 +13,12 @@ interface CacheEnvelope<T> {
 }
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
-const CACHE_KEY_EVENTS_ALL = '@arca:cache:events_list';
+const CACHE_KEY_EVENTS_ALL = '@arca:cache:events_list_v2';
+const LEGACY_CACHE_KEY_EVENTS_ALL = '@arca:cache:events_list';
 const CACHE_KEY_EVENT_PREFIX = '@arca:cache:event:';
 const CACHE_KEY_NEWS_ALL = '@arca:cache:news_list';
 const CACHE_KEY_NEWS_PREFIX = '@arca:cache:news:';
-const EVENTS_PATH = '/events?limit=3';
+const EVENTS_PATH = '/events';
 const NEWS_PATH = '/news?limit=3';
 
 export class ApiZooRepository implements ZooRepository {
@@ -44,15 +45,13 @@ export class ApiZooRepository implements ZooRepository {
   async getEvents(onRevalidated?: (events: ZooEvent[]) => void): Promise<ZooEvent[]> {
     const cached = await this.readCache<ZooEvent[]>(CACHE_KEY_EVENTS_ALL);
 
-    if (cached) {
-      const isFresh = Date.now() - cached.cachedAt < cached.ttlMs;
-      if (isFresh) {
-        return this.presentEvents(cached.data);
-      }
+    if (cached && Date.now() - cached.cachedAt < cached.ttlMs) return this.presentEvents(cached.data);
+    const previous = cached ?? await this.readCache<ZooEvent[]>(LEGACY_CACHE_KEY_EVENTS_ALL);
+    if (previous) {
       void this.revalidateEvents()
         .then((events) => onRevalidated ? this.presentEvents(events).then(onRevalidated) : undefined)
         .catch(() => {});
-      return this.presentEvents(cached.data);
+      return this.presentEvents(previous.data);
     }
 
     return this.presentEvents(await this.fetchAndCacheEvents());
@@ -62,7 +61,7 @@ export class ApiZooRepository implements ZooRepository {
    * Obtiene el detalle de un evento individual por su ID.
    * Cumple con CA-03 y CA-05.
    */
-  async getEventById(id: string): Promise<ZooEvent | null> {
+  async getEventById(id: string, onRevalidated?: (event: ZooEvent | null) => void): Promise<ZooEvent | null> {
     const cacheKey = `${CACHE_KEY_EVENT_PREFIX}${id}`;
     const cached = await this.readCache<ZooEvent | null>(cacheKey);
 
@@ -71,7 +70,9 @@ export class ApiZooRepository implements ZooRepository {
       if (isFresh) {
         return this.presentEvent(cached.data);
       }
-      this.revalidateEventById(id, cacheKey).catch(() => {});
+      void this.fetchAndCacheEventById(id, cacheKey)
+        .then((event) => onRevalidated ? this.presentEvent(event).then(onRevalidated) : undefined)
+        .catch(() => undefined);
       return this.presentEvent(cached.data);
     }
 
@@ -141,7 +142,8 @@ export class ApiZooRepository implements ZooRepository {
     try {
       return await this.revalidateEvents();
     } catch (error) {
-      const cached = await this.readCache<ZooEvent[]>(CACHE_KEY_EVENTS_ALL);
+      const cached = await this.readCache<ZooEvent[]>(CACHE_KEY_EVENTS_ALL)
+        ?? await this.readCache<ZooEvent[]>(LEGACY_CACHE_KEY_EVENTS_ALL);
       if (cached) return cached.data;
       throw error;
     }
@@ -150,7 +152,10 @@ export class ApiZooRepository implements ZooRepository {
   private async revalidateEvents(): Promise<ZooEvent[]> {
     const response = await this.httpClient.get<{ data: ApiEventResponse[] }>(EVENTS_PATH);
     const list = Array.isArray(response?.data)
-      ? response.data.map(mapEventToZooEventModel)
+      ? [...response.data]
+        .sort((left, right) => Number(right.id) - Number(left.id))
+        .slice(0, 3)
+        .map(mapEventToZooEventModel)
       : [];
     await this.writeCache(CACHE_KEY_EVENTS_ALL, list);
     return list;
@@ -213,18 +218,6 @@ export class ApiZooRepository implements ZooRepository {
       const response = await this.httpClient.get<{ data: ApiNewsResponse }>(`/news/${id}`);
       if (response?.data) {
         await this.writeCache(cacheKey, mapNewsToModel(response.data));
-      }
-    } catch {
-      // Ignorar fallo en background
-    }
-  }
-
-  private async revalidateEventById(id: string, cacheKey: string): Promise<void> {
-    try {
-      const response = await this.httpClient.get<{ data: ApiEventResponse }>(`/events/${id}`);
-      if (response?.data) {
-        const event = mapEventToZooEventModel(response.data);
-        await this.writeCache(cacheKey, event);
       }
     } catch {
       // Ignorar fallo en background

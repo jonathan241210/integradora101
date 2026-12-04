@@ -25,8 +25,8 @@ export function Tour3DScreen({ destination, onStopPress, onSwitchToMapPress, onS
         <Pressable accessibilityRole="button" accessibilityLabel="Buscar animales" onPress={onSearchPress} style={styles.searchLink}>
           <AppText variant="body" bold style={styles.searchLinkText}>Buscar animales</AppText>
         </Pressable>
-        <Button label="Cambiar a Mapa 2D" onPress={onSwitchToMapPress} />
-        <Button label="Detener recorrido" variant="outline" onPress={onStopPress} />
+        <Button label="Cambiar a Mapa 2D" compact onPress={onSwitchToMapPress} />
+        <Button label="Detener recorrido" variant="outline" compact onPress={onStopPress} />
       </Card>
     </ScreenContainer>
   );

@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { AppText, ScreenContainer, TitledLoading, VisitorDataGate } from '../../components/ui';
-import { Animal } from '../../models';
 import { ProfileScreen } from '../../screens/ProfileScreen';
-import { useAnimalViewModel } from '../../viewmodels/useAnimalViewModel';
+import { useAnimalCatalog } from '../../viewmodels/useAnimalViewModel';
 import { useUserViewModel } from '../../viewmodels/useUserViewModel';
 import { useVisitorProfile } from '../../viewmodels/useVisitorProfile';
 import { mergeDiscoveredSpecies, profileDiscoveryCounts, useVisitorProgress } from '../../viewmodels/useVisitorProgress';
@@ -11,24 +9,9 @@ import { mergeDiscoveredSpecies, profileDiscoveryCounts, useVisitorProgress } fr
 export default function ProfileRoute() {
   const router = useRouter();
   const { user, achievements, loading, error, status, refresh } = useUserViewModel();
-  const { getAnimals } = useAnimalViewModel();
   const progress = useVisitorProgress();
   const { profile } = useVisitorProfile();
-  const [catalog, setCatalog] = useState<Animal[] | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    getAnimals()
-      .then((rows) => {
-        if (active) setCatalog(rows);
-      })
-      .catch(() => {
-        if (active) setCatalog([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [getAnimals]);
+  const catalog = useAnimalCatalog();
   const identity = profile
     ? { nickname: profile.nickname, avatarCode: profile.avatarCode }
     : null;
@@ -89,7 +72,7 @@ export default function ProfileRoute() {
         params: { id, source: 'profile', returnTo: 'profile' },
       })}
       onSeeAllAchievementsPress={() => router.push({ pathname: '/achievements', params: { source: 'profile' } })}
-      onMemoriesPress={() => router.push('/memories')}
+      onMemoriesPress={() => router.navigate('/memories')}
       onSettingsPress={() => router.push('/settings')}
     />
   );

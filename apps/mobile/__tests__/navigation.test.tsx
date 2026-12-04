@@ -170,7 +170,7 @@ describe('Navegación visitante', () => {
     await fireEvent.press(search.getByText('Tigre de Bengala'));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/map',
-      params: { focus: 'juan' },
+      params: { speciesId: 'juan' },
     });
   });
 

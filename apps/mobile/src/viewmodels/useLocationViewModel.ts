@@ -31,6 +31,7 @@ export function useLocationViewModel() {
   const subscriptionRef = useRef<Location.LocationSubscription | null>(null);
   const headingSubRef = useRef<Location.LocationSubscription | null>(null);
   const headingRef = useRef<number | null>(null);
+  const revision = useRef(0);
 
   const handlePosition = useCallback(
     (location: { coords: { latitude: number; longitude: number; accuracy: number | null } }) => {
@@ -69,11 +70,11 @@ export function useLocationViewModel() {
         ? headingData.trueHeading
         : headingData.magHeading;
 
-    if (typeof rawDeg !== 'number' || Number.isNaN(rawDeg)) {
+    if (typeof rawDeg !== 'number' || !Number.isFinite(rawDeg)) {
       return;
     }
 
-    const normalized = Math.round(((rawDeg % 360) + 360) % 360);
+    const normalized = Math.round(((rawDeg % 360) + 360) % 360) % 360;
     headingRef.current = normalized;
 
     // Solo emitir nuevo estado si el valor cambia para evitar re-renderizados innecesarios
@@ -85,45 +86,59 @@ export function useLocationViewModel() {
     });
   }, []);
 
+  const stopWatching = useCallback(() => {
+    revision.current += 1;
+    subscriptionRef.current?.remove();
+    headingSubRef.current?.remove();
+    subscriptionRef.current = null;
+    headingSubRef.current = null;
+  }, []);
+
   const requestPermission = useCallback(async () => {
+    stopWatching();
+    const request = revision.current;
+    const isCurrent = () => request === revision.current;
     try {
       const response = await Location.requestForegroundPermissionsAsync();
+      if (!isCurrent()) return;
       const granted = Boolean(response?.status === 'granted' || (response as { granted?: boolean })?.granted);
       setPermissionGranted(granted);
+      if (!granted) return;
 
-      if (granted) {
-        const sub = await Location.watchPositionAsync(
-          {
-            accuracy: Location.Accuracy.BestForNavigation,
-            distanceInterval: GPS_DISTANCE_INTERVAL_METERS,
-          },
-          handlePosition,
-        );
-        subscriptionRef.current = sub;
+      const positionSubscription = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.BestForNavigation,
+          distanceInterval: GPS_DISTANCE_INTERVAL_METERS,
+        },
+        (position) => { if (isCurrent()) handlePosition(position); },
+      );
+      if (!isCurrent()) {
+        positionSubscription.remove();
+        return;
+      }
+      subscriptionRef.current = positionSubscription;
 
-        if (typeof Location.watchHeadingAsync === 'function') {
-          try {
-            const headSub = await Location.watchHeadingAsync(handleHeading, () => undefined);
-            headingSubRef.current = headSub;
-          } catch {
-            // Giroscopio o brújula no disponible en este dispositivo
-          }
+      if (typeof Location.watchHeadingAsync === 'function') {
+        try {
+          const headingSubscription = await Location.watchHeadingAsync((value) => {
+            if (isCurrent()) handleHeading(value);
+          }, () => undefined);
+          if (isCurrent()) headingSubRef.current = headingSubscription;
+          else headingSubscription.remove();
+        } catch {
+          // Giroscopio o brújula no disponible en este dispositivo
         }
       }
     } catch {
-      setPermissionGranted(false);
+      if (isCurrent()) setPermissionGranted(false);
     }
-  }, [handlePosition, handleHeading]);
+  }, [handlePosition, handleHeading, stopWatching]);
 
   // Solicitar permiso al montar
   useEffect(() => {
     void requestPermission();
-
-    return () => {
-      subscriptionRef.current?.remove();
-      headingSubRef.current?.remove();
-    };
-  }, [requestPermission]);
+    return stopWatching;
+  }, [requestPermission, stopWatching]);
 
   return {
     userPosition,

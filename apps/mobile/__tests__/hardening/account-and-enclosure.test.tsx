@@ -121,7 +121,7 @@ describe('mobile-018 cuenta real', () => {
       id: 10, name: 'Aves', map_x: 0.1, map_y: 0.2,
       animals: [{ id: 2, name: 'Rio', species_name: 'Guacamaya' }],
     });
-    expect(getEnclosureAnimalsList(noFact, { allowMocks: false })[0].funFact).toBe('Habitan: Rio.');
+    expect(getEnclosureAnimalsList(noFact, { allowMocks: false })[0].funFact).toBeUndefined();
   });
 
   it('CA-08 con las pruebas activas el catálogo de demostración sigue disponible', () => {

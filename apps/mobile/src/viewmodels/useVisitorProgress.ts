@@ -59,10 +59,10 @@ export function useVisitorProgress(repository: ProgressRepository | null = progr
     if (!peekSharedProgress(repository)) setLoading(true);
     setError(null);
     try {
-      const next = await readSharedProgress(repository, force);
+      await readSharedProgress(repository, force);
       if (generationAtStart !== sharedProgressGeneration()) return;
       if (accountSession.getStatus() !== 'authenticated') return;
-      setSnapshot(next);
+      setSnapshot(peekSharedProgress(repository));
       setError(null);
     } catch (cause) {
       if (generationAtStart !== sharedProgressGeneration()) return;

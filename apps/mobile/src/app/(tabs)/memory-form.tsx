@@ -39,22 +39,18 @@ export default function MemoryFormRoute() {
     status: liveRow?.status ?? null,
     openRequestId: snapshot?.meta.open_request_id ?? null,
     canSubmit: snapshot?.meta.can_submit ?? true,
-    nextSubmissionAt: snapshot?.meta.next_submission_at ?? null,
   });
   const [initial] = useState(() => correctionFrom(idParam));
   const form = useMemoryComposer(initial);
-  const memories = useVisitorMemories();
+  const memories = useVisitorMemories(undefined, false);
   const [lookedUpId, setLookedUpId] = useState<number | null>(() => (
     id != null && findMemory(id) != null ? id : null
   ));
+  const [attempt, setAttempt] = useState(0);
   const preparedId = useRef<number | null>(initial?.id ?? null);
   const left = useRef(false);
 
   useEffect(() => {
-    if (id == null || findMemory(id, peekMemories())) {
-      setLookedUpId(id);
-      return;
-    }
     let active = true;
     void memories.reload().finally(() => {
       if (active) setLookedUpId(id);
@@ -62,7 +58,7 @@ export default function MemoryFormRoute() {
     return () => {
       active = false;
     };
-  }, [id, memories.reload]);
+  }, [attempt, id, memories.reload]);
 
   useEffect(() => {
     if (liveRow?.status !== 'rejected' || preparedId.current === liveRow.id) return;
@@ -118,7 +114,7 @@ export default function MemoryFormRoute() {
         onAction={failed
           ? () => {
               setLookedUpId(null);
-              void memories.reload().finally(() => setLookedUpId(id));
+              setAttempt((current) => current + 1);
             }
           : () => router.replace('/memories')}
         onBack={() => router.replace('/memories')}
@@ -139,8 +135,8 @@ export default function MemoryFormRoute() {
   }
 
   if (access === 'open' || access === 'weekly') {
-    const message = access === 'weekly' && snapshot?.meta.next_submission_at
-      ? weeklyText(snapshot.meta.next_submission_at)
+    const message = access === 'weekly'
+      ? weeklyText(snapshot?.meta.next_submission_at ?? null)
       : OPEN_TEXT;
     return (
       <ScreenContainer>

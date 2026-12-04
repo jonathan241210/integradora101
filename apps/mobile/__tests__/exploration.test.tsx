@@ -71,6 +71,31 @@ describe('Exploration Core Views', () => {
     expect(getByText('No se encontró el animal.')).toBeTruthy();
   });
 
+  it('distingue el fallo temporal de una ficha inexistente y permite reintentar', async () => {
+    const retry = jest.fn();
+    const view = await render(<AnimalDetailScreen animal={null} error="No se pudo cargar la ficha del animal." isOffline onRetry={retry} />);
+    expect(view.getByText('No se pudo cargar la ficha del animal.')).toBeTruthy();
+    expect(view.queryByText('No se encontró el animal.')).toBeNull();
+    await fireEvent.press(view.getByRole('button', { name: 'Reintentar' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('amplía la foto descubierta y la cierra si la especie vuelve a estar bloqueada', async () => {
+    const animal = { ...MOCK_ANIMALS[0], imageUrl: 'https://example.test/tigre.jpg', isDiscovered: true };
+    const view = await render(<AnimalDetailScreen animal={animal} />);
+    const photo = `Ver foto de ${animal.commonName}`;
+    const zoom = `Ampliar foto de ${animal.commonName}`;
+    await fireEvent.press(view.getByLabelText(photo));
+    await fireEvent.press(view.getByRole('button', { name: zoom }));
+    await fireEvent.press(view.getByRole('button', { name: `Alejar foto de ${animal.commonName}` }));
+    await fireEvent.press(view.getByRole('button', { name: 'Cerrar foto' }));
+    expect(view.queryByRole('button', { name: zoom })).toBeNull();
+    await fireEvent.press(view.getByLabelText(photo));
+    await view.rerender(<AnimalDetailScreen animal={{ ...animal, isDiscovered: false }} />);
+    expect(view.queryByRole('button', { name: 'Cerrar foto' })).toBeNull();
+    expect(view.queryByLabelText(photo)).toBeNull();
+  });
+
   it('test-ca-08: AnimalDetailScreen should render animal details', async () => {
     const { getByText } = await render(<AnimalDetailScreen animal={MOCK_ANIMALS[0]} />);
     expect(getByText(/Tigre de Bengala/)).toBeTruthy();
@@ -109,6 +134,15 @@ describe('Exploration Core Views', () => {
       </>
     );
     expect(getAllByText('IMAGEN')).toHaveLength(2);
+  });
+
+  it('mobile-019 CA-03: la búsqueda difumina fotos hasta el descubrimiento', async () => {
+    const animal = { ...MOCK_ANIMALS[0], imageUrl: 'https://example.test/tigre.jpg', isDiscovered: false };
+    const view = await render(<AnimalListItem animal={animal} onPress={jest.fn()} />);
+    const photo = () => view.container.queryAll((node) => node.props.source?.uri === animal.imageUrl)[0];
+    expect(photo()?.props.blurRadius).toBe(12);
+    await view.rerender(<AnimalListItem animal={{ ...animal, isDiscovered: true }} onPress={jest.fn()} />);
+    expect(photo()?.props.blurRadius).toBe(0);
   });
 
   it('test-ca-09: muestra detalles básicos del evento y permite deslizar sus imágenes', async () => {

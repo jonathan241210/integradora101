@@ -2,10 +2,56 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { EnclosureDetailModal } from '../src/components/map/EnclosureDetailModal';
 import { MOCK_MAP_PLACES } from '../src/mocks/zoo';
+import { getAnimalCardData, getEnclosureAnimalsList } from '../src/utils/enclosureAnimals';
+import type { MapPlace } from '../src/models';
 
 describe('Mobile — Ficha Técnica del Recinto y Acordeones de Animales (Nivel 2)', () => {
   const monkeyPlace = MOCK_MAP_PLACES.find((p) => p.id === 'monkey')!;
   const tigerPlace = MOCK_MAP_PLACES.find((p) => p.id === 'juan')!;
+
+  it('abre y cierra sin convertir los datos faltantes en datos de un ejemplar real', async () => {
+    const onClose = jest.fn();
+    const view = await render(<EnclosureDetailModal visible={false} place={null} onClose={onClose} />);
+    const place: MapPlace = {
+      ...tigerPlace, id: '88', name: 'Estanque', description: 'Ocupa el lado oriental.',
+      animals: [{ id: '50', name: 'Suri', speciesName: 'Cocodrilo' }],
+    };
+    await view.rerender(<EnclosureDetailModal visible place={place} onClose={onClose} />);
+    expect(view.getByText('No especificado')).toBeTruthy();
+    expect(view.getByText('Edad no registrada')).toBeTruthy();
+    expect(view.queryByText(/Dieta|Situación en el zoológico|Dato curioso/)).toBeNull();
+    expect(getAnimalCardData(place)).toMatchObject({ description: 'Ocupa el lado oriental.', diet: undefined, funFact: undefined });
+    await view.rerender(<EnclosureDetailModal visible={false} place={place} onClose={onClose} />);
+    expect(view.queryByText('Suri')).toBeNull();
+  });
+
+  it('distingue lugares públicos de ejemplos y conserva los campos disponibles', () => {
+    const place: MapPlace = {
+      ...tigerPlace, id: '99', name: 'Recinto nuevo', description: undefined,
+      animals: [
+        { id: '', name: '', sex: 'H', diet: ' Semillas ' },
+        { id: '3', name: 'Luna', speciesName: 'Loro', sex: ' Pendiente ', origin: ' Bosque ' },
+        { id: '4', name: 'Sol', speciesName: 'Tigre', sex: ' Macho ' },
+      ],
+    };
+    expect(getEnclosureAnimalsList(place, { allowMocks: false })).toMatchObject([
+      { id: '99-animal-0', nickname: 'Ejemplar 1', commonName: 'Recinto nuevo', diet: 'Semillas', sex: 'Hembra' },
+      { nickname: 'Luna', origin: 'Bosque' },
+      { nickname: 'Sol', sex: 'Macho' },
+    ]);
+    expect(getAnimalCardData(place).description).toContain('Ejemplar 1 (Hembra)');
+    expect(getEnclosureAnimalsList({ ...place, animals: [] }, { allowMocks: false })).toEqual([]);
+    expect(getEnclosureAnimalsList({ ...place, animals: [] }, { allowMocks: true })).toHaveLength(1);
+  });
+
+  it.each([
+    ['Jaguar', '🐯'], ['León', '🦁'], ['Mono', '🐒'], ['Pingüino', '🐧'],
+    ['Elefante', '🐘'], ['Guacamaya', '🦜'], ['Cocodrilo', '🦎'], ['Oso', '🐻'],
+    ['Lobo', '🐺'], ['Venado', '🦌'], ['Capibara', '🐾'],
+  ])('identifica el icono de %s sin asumir atributos del animal', (speciesName, iconEmoji) => {
+    const place: MapPlace = { ...tigerPlace, id: '98', animals: [{ id: '7', name: '', speciesName }] };
+    expect(getEnclosureAnimalsList(place, { allowMocks: false })[0]).toMatchObject({ iconEmoji, sex: 'No especificado', diet: undefined });
+  });
 
   it('renderiza la pastilla con el nombre del recinto y los acordeones de cada animal habitante', async () => {
     const onClose = jest.fn();

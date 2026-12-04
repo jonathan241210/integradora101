@@ -32,12 +32,19 @@ function failure(error: unknown): AuthFailure {
   const status = rawStatus === 401 || rawStatus === 403 || rawStatus === 422 || rawStatus === 429
     ? rawStatus
     : 422;
+  const fieldErrors = rawStatus === 422 && error.errors
+    ? Object.fromEntries(Object.entries(error.errors).flatMap(([field, messages]) => {
+        const message = Array.isArray(messages) ? messages.find((value) => typeof value === 'string') : undefined;
+        return message === undefined ? [] : [[field, safeVisitorMessage(message, rawStatus)]];
+      }))
+    : undefined;
   return {
     ok: false,
     status,
     message: safeVisitorMessage(error.message, rawStatus),
     code: error.code === 'email_not_verified' ? 'email_not_verified' : undefined,
     retryAfterSeconds: error.retryAfterSeconds,
+    ...(fieldErrors ? { fieldErrors } : {}),
   };
 }
 

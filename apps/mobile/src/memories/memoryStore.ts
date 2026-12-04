@@ -1,6 +1,7 @@
 import type { VisitorMemoryDto, VisitorMemoryList } from '@arca/api-client';
 
 let current: VisitorMemoryList | null = null;
+let generation = 0;
 const listeners = new Set<() => void>();
 
 export function peekMemories(): VisitorMemoryList | null {
@@ -43,7 +44,17 @@ export function subscribeMemories(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function resetMemoriesForTests(): void {
+export function memorySessionGeneration(): number {
+  return generation;
+}
+
+export function clearMemories(): void {
+  generation += 1;
   current = null;
+  listeners.forEach((listener) => listener());
+}
+
+export function resetMemoriesForTests(): void {
   listeners.clear();
+  clearMemories();
 }
