@@ -79,6 +79,25 @@ function restaurantRepository(zooPlaces: ZooPlace[]): MapRepository {
 }
 
 describe('MapScreen', () => {
+  it('mobile-019 CA-09: mantiene el plano al alternar filtros y excluye servicios de Animales', async () => {
+    const repository = restaurantRepository([...facilities, food]);
+    const load = jest.spyOn(repository, 'getPlaces');
+    const view = await render(<LiveMap repository={repository} />);
+    await view.findByRole('button', { name: 'Establecimientos de comida, Lugar' });
+    const originalPlan = view.getByTestId('zoo-map-canonical-base');
+    await fireEvent.press(view.getByRole('button', { name: 'Animales' }));
+    expect(view.getByRole('button', { name: 'Animales', selected: true })).toBeTruthy();
+    expect(view.getByTestId('map-marker-juan')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Establecimientos de comida, Lugar' })).toBeNull();
+    expect(view.getByTestId('zoo-map-canonical-base')).toBe(originalPlan);
+
+    await fireEvent.press(view.getByRole('button', { name: 'Servicios' }));
+    expect(view.getByRole('button', { name: 'Establecimientos de comida, Lugar' })).toBeTruthy();
+    expect(view.queryByTestId('map-marker-juan')).toBeNull();
+    expect(view.getByTestId('zoo-map-canonical-base')).toBe(originalPlan);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('mobile-017 CA-12: prefiere el punto de comida de la API dentro del rectángulo canónico', async () => {
     const view = await render(<LiveMap repository={restaurantRepository([...facilities, food])} />);
     const marker = await view.findByRole('button', { name: 'Establecimientos de comida, Lugar' });
@@ -244,11 +263,15 @@ describe('MapScreen', () => {
     expect(view.getByTestId('zoo-map-svg')).toBeTruthy();
   });
 
-  it('test-ca-04: el filtro Animales oculta zoo_places y Servicios los mantiene', async () => {
-    const view = await render(<LiveMap repository={restaurantRepository(facilities)} />);
+  it('mobile-007 CA-26: el filtro Servicios conserva solo los servicios y accesos visibles', async () => {
+    const landmark: ZooPlace = {
+      id: '18', name: 'Mirador', placeType: 'comun', mapX: 0.7, mapY: 0.4, isVisible: true,
+    };
+    const view = await render(<LiveMap repository={restaurantRepository([...facilities, landmark])} />);
     await waitFor(() => expect(view.getByTestId('map-marker-juan')).toBeTruthy());
     expect(view.getByTestId('map-marker-zoo-place-15')).toBeTruthy();
     expect(view.getByTestId('map-marker-zoo-place-16')).toBeTruthy();
+    expect(view.getByTestId('map-marker-zoo-place-18')).toBeTruthy();
 
     await fireEvent.press(view.getByText('Animales'));
     expect(view.getByTestId('map-marker-juan')).toBeTruthy();
@@ -257,6 +280,7 @@ describe('MapScreen', () => {
 
     await fireEvent.press(view.getByText('Servicios'));
     expect(view.queryByTestId('map-marker-juan')).toBeNull();
+    expect(view.queryByTestId('map-marker-zoo-place-18')).toBeNull();
     expect(view.getByTestId('map-marker-zoo-place-15')).toBeTruthy();
     expect(view.getByTestId('map-marker-zoo-place-16')).toBeTruthy();
   });

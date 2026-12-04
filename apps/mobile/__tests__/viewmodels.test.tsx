@@ -52,14 +52,16 @@ describe('ViewModels y Repositories', () => {
           vm.getNewsDetails('n1'),
           vm.getNewsDetails('missing'),
           vm.refreshNewsAndEvents(),
+          vm.loadHomeData(),
+          vm.reloadNewsDetails('n1'),
         ]).then(onLoaded);
-      }, [vm.getEventDetails, vm.getEvents, vm.getFeaturedAnimals, vm.getNews, vm.getNewsDetails, vm.refreshNewsAndEvents]);
+      }, [vm.getEventDetails, vm.getEvents, vm.getFeaturedAnimals, vm.getNews, vm.getNewsDetails, vm.refreshNewsAndEvents, vm.loadHomeData, vm.reloadNewsDetails]);
       return <Text>Home probe</Text>;
     };
 
     await render(<Probe />);
     await waitFor(() => expect(onLoaded).toHaveBeenCalled());
-    const [animals, events, news, event, article, missing, refreshed] = onLoaded.mock.calls[0][0];
+    const [animals, events, news, event, article, missing, refreshed, home, reloaded] = onLoaded.mock.calls[0][0];
     expect(animals).toHaveLength(3);
     expect(events).toHaveLength(2);
     expect(news[0].title).toBe('Nacimiento de Jirafa');
@@ -68,6 +70,8 @@ describe('ViewModels y Repositories', () => {
     expect(missing).toBeNull();
     expect(refreshed.news[0].title).toBe('Nacimiento de Jirafa');
     expect(refreshed.events).toHaveLength(2);
+    expect(home.animals).toEqual(MOCK_ANIMALS);
+    expect(reloaded).toMatchObject({ id: 'n1' });
   });
 
   it('test-ca-08: obtiene puntos y secciones del mapa del zoológico', async () => {

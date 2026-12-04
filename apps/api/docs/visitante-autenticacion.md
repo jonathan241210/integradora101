@@ -26,12 +26,33 @@ Un token de visitante no entra a `GET /api/v1/auth/me`. Una sesión de personal 
 | `PUT /api/v1/visitor/me/password` | Bearer | Cambia la contraseña y conserva esta sesión |
 | `DELETE /api/v1/visitor/me` | Bearer | 204. Borrado físico si la contraseña es correcta |
 
-La contraseña del visitante pide 8 caracteres, letras y números. La del personal no cambia. El correo usa `MAIL_MAILER` del `.env`; en desarrollo el ejemplo deja `log`. Para enviar correos reales con **Gmail SMTP**, configura en `apps/api/src/.env` (sin versionarlo): `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME`, `MAIL_PASSWORD` (contraseña de aplicación de 16 caracteres de Google) y `MAIL_FROM_ADDRESS` igual a tu cuenta de Gmail. El aviso provisional es la versión `2026-10` hasta que el zoológico entregue el texto definitivo.
+La contraseña del visitante pide 8 caracteres, letras y números. El aviso provisional es la versión `2026-10` hasta que el zoológico entregue el texto definitivo.
 
 Los límites responden 429 con «Espera N segundos e inténtalo de nuevo.»
+
+## Correos de verificación y recuperación
+
+El [Mailable](../src/app/Mail/VisitorAccessCodeMail.php) define los asuntos de verificación, aviso de registro y recuperación. La [plantilla Blade](../src/resources/views/mail/visitor-access-code.blade.php) define el cuerpo en español. Laravel genera los códigos y los envía al correo del visitante. El remitente y la conexión SMTP se configuran en `apps/api/src/.env`.
+
+| Variable | Valor y procedencia para Gmail SMTP |
+| --- | --- |
+| `MAIL_MAILER` | `smtp` para enviar. `log` para revisar el correo en el log local de Laravel. |
+| `MAIL_SCHEME` | `smtp` para usar la conexión SMTP del puerto STARTTLS. |
+| `MAIL_HOST` | `smtp.gmail.com`, servidor SMTP publicado por Google. |
+| `MAIL_PORT` | `587`, puerto STARTTLS publicado por Google. |
+| `MAIL_USERNAME` | Dirección completa de la cuenta remitente autorizada en Google. |
+| `MAIL_PASSWORD` | Contraseña de aplicación de 16 caracteres creada en la cuenta remitente, en [Contraseñas de aplicaciones de Google](https://myaccount.google.com/apppasswords). Google requiere verificación en dos pasos y disponibilidad de esta opción en la cuenta. |
+| `MAIL_FROM_ADDRESS` | Dirección pública del remitente. Con este ejemplo, usa la misma cuenta de `MAIL_USERNAME`. |
+| `MAIL_FROM_NAME` | Nombre que verá el visitante, por ejemplo `"Zoológico Municipal Nicolás Bravo"`. El ejemplo del repositorio hereda `APP_NAME`. |
+
+Con otro proveedor SMTP, toma su esquema, host, puerto y credenciales del panel del proveedor. `MAIL_URL` se usa si ese ambiente configura la conexión mediante una URL SMTP. Déjalo sin configurar cuando uses las variables individuales de la tabla. `MAIL_EHLO_DOMAIN` es opcional y toma por defecto el host de `APP_URL`. `MAIL_LOG_CHANNEL` queda sin configurar si usas el canal de log predeterminado en desarrollo. [Ajustes SMTP de Gmail](https://support.google.com/mail/answer/7104828) · [Ayuda de Google sobre contraseñas de aplicación](https://support.google.com/mail/answer/185833).
+
+Después de cambiar el `.env`, ejecuta `php artisan config:clear` desde `apps/api/src` si existe configuración cacheada y reinicia el servidor. Para comprobar la entrega desde móvil, usa una cuenta propia de prueba en el ambiente de desarrollo y solicita el código de registro o recuperación. Con `MAIL_MAILER=log`, confirma el asunto y el código en el log local. Con `MAIL_MAILER=smtp`, confirma el remitente, la recepción y la validez del código en la app. Mantén las credenciales y los códigos fuera de Git y de las evidencias compartidas.
 
 ## Progreso
 
 `api-005` añade, con el mismo Bearer `visitor`, el alta `POST /api/v1/visitor/discoveries` y las lecturas `progress`, `collection`, `achievements` y `missions`. El servidor calcula puntos, nivel, rango, logros y misiones. Un `client_scan_id` repetido no suma puntos. Más de 30 escaneos nuevos en un minuto responde 429. El comando `php artisan arca:generate-qr-codes {recinto}` solo imprime en consola un código opaco; no imprime el QR.
 
 Los logros activos y las misiones activas que comparten su regla aparecen aunque la especie no sea visitable. Las demás misiones con regla `species_keyword` se muestran si alguna especie visitable coincide por palabra completa en el nombre común. Solo suman avance los descubrimientos de especies que cumplen ese filtro. Si el visitante ya las descubrió por QR, consultar el progreso también puede acreditar la meta. Si la especie deja de ser visitable, la acreditación y los puntos previos se conservan. Consulta [CA-19](../specs/005-visitor-progress.md#enmienda--misiones-correspondientes-a-logros) y [CA-15 y CA-16](../specs/005-visitor-progress.md#enmienda--logros-y-misiones-de-especies-visitables).
+
+`species_keyword` admite variantes separadas por comas y compara palabras completas del nombre común de la especie, sin distinguir mayúsculas ni acentos. Por ejemplo, `ardilla,ardillon` admite «Ardilla» y «Ardillón». Cuando una misión acompaña al logro, ambos usan la misma cadena, con el mismo orden de variantes y sin espacios alrededor de las comas. La regla versionada de «¿Ratatoskr?!» contiene actualmente `ardilla`.

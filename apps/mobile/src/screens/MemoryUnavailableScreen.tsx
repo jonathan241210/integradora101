@@ -31,7 +31,7 @@ export function MemoryUnavailableScreen({
         <Card style={styles.card}>
           <AppText variant="subheading" bold color="primary">{message}</AppText>
           <AppText variant="body" color="textMuted">{detail}</AppText>
-          <Button label={actionLabel} onPress={onAction} />
+          <Button label={actionLabel} compact onPress={onAction} />
         </Card>
       </View>
     </ScreenContainer>

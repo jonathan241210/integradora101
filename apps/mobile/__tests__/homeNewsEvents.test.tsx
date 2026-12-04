@@ -1,12 +1,24 @@
 import React from 'react';
-import { cleanup, fireEvent, render } from '@testing-library/react-native';
+import { EventDetailScreen } from '../src/screens/EventDetailScreen';
+import { act, cleanup, fireEvent, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { NewsDetailScreen } from '../src/screens/NewsDetailScreen';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { PORTAL_LEAVE_MESSAGE, PORTAL_MISSING_MESSAGE, resolvePortalPage } from '../src/navigation/portal';
-import { mapEventToZooEventModel, resolveUsableImageUrl } from '../src/repositories/mappers';
+import { mapEventToZooEventModel, mapNewsToModel, resolveUsableImageUrl } from '../src/repositories/mappers';
 import { ZooEvent, News } from '../src/models';
 import { spacing } from '../src/theme/tokens';
+import NewsDetailRoute from '../src/app/(tabs)/news-detail';
+import EventDetailRoute from '../src/app/(tabs)/event-detail';
+import * as homeViewModels from '../src/viewmodels/useHomeViewModel';
+
+const mockDetailParams: { id?: string } = {};
+const mockDetailRouter = { back: jest.fn(), navigate: jest.fn() };
+
+jest.mock('expo-router', () => ({
+  useRouter: () => mockDetailRouter,
+  useLocalSearchParams: () => mockDetailParams,
+}));
 
 const animal = {
   id: 'a1',
@@ -33,6 +45,71 @@ function event(id: string, title: string): ZooEvent {
 function news(id: string, title: string): News {
   return { id, title, body: 'Resumen', date: '10 de noviembre de 2026', imageUrl: `https://img.test/${id}.jpg` };
 }
+
+describe('mobile-003: rutas del detalle de cartelera', () => {
+  const actualHome = homeViewModels.useHomeViewModel;
+  beforeEach(() => {
+    delete mockDetailParams.id;
+    jest.clearAllMocks();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('reintenta una noticia cuando hay un fallo de lectura y vuelve a Inicio', async () => {
+    mockDetailParams.id = '30';
+    const reloadNewsDetails = jest.fn().mockRejectedValueOnce(new Error('sin red'))
+      .mockResolvedValueOnce(news('30', 'Nuevo horario'));
+    jest.spyOn(homeViewModels, 'useHomeViewModel').mockImplementation(() => ({ ...actualHome(), reloadNewsDetails }));
+    const view = await render(<NewsDetailRoute />);
+    expect(await view.findByText('No se pudo cargar la noticia.')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Reintentar' }));
+    expect(await view.findByText('Nuevo horario')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Volver' }));
+    expect(mockDetailRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('mantiene el evento más reciente cuando se revalida y descarta respuestas del evento anterior', async () => {
+    let failFirst!: (reason: Error) => void;
+    let updateFirst!: (value: ZooEvent) => void;
+    mockDetailParams.id = '30';
+    const revised = event('31', 'Taller actualizado');
+    const getEventDetails = jest.fn()
+      .mockImplementationOnce((_id, update) => new Promise((_resolve, reject) => {
+        updateFirst = update;
+        failFirst = reject;
+      }))
+      .mockImplementationOnce(async (_id, revalidate) => {
+        revalidate(revised);
+        return event('31', 'Taller en caché');
+      });
+    jest.spyOn(homeViewModels, 'useHomeViewModel').mockImplementation(() => ({ ...actualHome(), getEventDetails }));
+    const view = await render(<EventDetailRoute />);
+    expect(view.getByText('Cargando información del evento…')).toBeTruthy();
+    mockDetailParams.id = '31';
+    await view.rerender(<EventDetailRoute />);
+    await act(async () => {
+      updateFirst(event('30', 'Otro evento'));
+      failFirst(new Error('falla de la consulta anterior'));
+    });
+    expect(view.getByText(revised.title)).toBeTruthy();
+    expect(view.queryByText('Taller en caché')).toBeNull();
+    expect(view.queryByText('Otro evento')).toBeNull();
+  });
+
+  it('distingue un detalle inexistente de un error recuperable', async () => {
+    const getEventDetails = jest.fn().mockResolvedValue(null);
+    const reloadNewsDetails = jest.fn().mockResolvedValue(null);
+    jest.spyOn(homeViewModels, 'useHomeViewModel').mockImplementation(() => ({ ...actualHome(), getEventDetails, reloadNewsDetails }));
+    const view = await render(<NewsDetailRoute />);
+    expect(view.getByText('No se encontró la noticia.')).toBeTruthy();
+    expect(reloadNewsDetails).not.toHaveBeenCalled();
+    mockDetailParams.id = '50';
+    await view.rerender(<EventDetailRoute />);
+    expect(await view.findByText('No se encontró el evento.')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    await fireEvent.press(view.getByRole('button', { name: 'Volver' }));
+    expect(mockDetailRouter.back).toHaveBeenCalled();
+  });
+});
 
 describe('mobile-003 enmienda de inicio', () => {
   afterEach(() => {
@@ -89,6 +166,35 @@ describe('mobile-003 enmienda de inicio', () => {
     expect(view.getByText('10 de noviembre de 2026')).toBeTruthy();
     expect(view.getByText('Texto completo de la noticia.')).toBeTruthy();
     expect(view.queryByText('Portal del zoológico')).toBeNull();
+  });
+
+  it('CA-03: conserva ambos extremos del evento y evita repetir la fecha si coincide', async () => {
+    const payload = {
+      id: 31, name: 'Taller', description: 'Taller en el zoológico.', location: 'Plaza',
+      start_date: '2026-12-12', end_date: '2026-12-13', start_time: '09:30:00', end_time: '13:15:00',
+    };
+    const back = jest.fn();
+    const view = await render(<EventDetailScreen event={mapEventToZooEventModel(payload)} onBackPress={back} />);
+    expect(view.getByText('Inicio · 2026-12-12 · 09:30 hrs')).toBeTruthy();
+    expect(view.getByText('Fin · 2026-12-13 · 13:15 hrs')).toBeTruthy();
+    expect(view.getByText('Plaza')).toBeTruthy();
+
+    await view.rerender(<EventDetailScreen event={mapEventToZooEventModel({ ...payload, end_date: payload.start_date })} onBackPress={back} />);
+    expect(view.getByText('Fin · 13:15 hrs')).toBeTruthy();
+    await view.rerender(<EventDetailScreen event={mapEventToZooEventModel({ ...payload, end_date: null, end_time: null })} onBackPress={back} />);
+    expect(view.getByText('2026-12-12 · 09:30 hrs')).toBeTruthy();
+    expect(view.queryByText(/Fin ·/)).toBeNull();
+  });
+
+  it('CA-09: presenta la categoría, la vigencia y el resumen si no hay texto completo', async () => {
+    const item = mapNewsToModel({
+      id: 26, title: 'Aviso', category: 'Actividades', published_date: '2026-12-04',
+      start_date: '2026-12-05', end_date: '2026-12-06', description: 'Consulta la cartelera.',
+    });
+    const view = await render(<NewsDetailScreen news={item} onBackPress={jest.fn()} />);
+    expect(view.getByText('Actividades · 4 de diciembre de 2026')).toBeTruthy();
+    expect(view.getByText('Vigente del 5 de diciembre de 2026 al 6 de diciembre de 2026')).toBeTruthy();
+    expect(view.getByText('Consulta la cartelera.')).toBeTruthy();
   });
 
   it('CA-11: deslizar hacia abajo pide actualizar noticias y eventos', async () => {

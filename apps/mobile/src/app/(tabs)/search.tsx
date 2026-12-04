@@ -2,13 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SearchScreen, type SearchFilter, type SearchPlaceResult } from '../../screens/SearchScreen';
 import { useAnimalViewModel } from '../../viewmodels/useAnimalViewModel';
+import { mergeDiscoveredSpecies, useVisitorProgress } from '../../viewmodels/useVisitorProgress';
 import { useNetworkStatus } from '../../viewmodels/useNetworkStatus';
-import { createMapRepository } from '../../repositories';
-import { toZooPlaceMarker } from '../../viewmodels/useMapMarkers';
-import { FOOD_SERVICE_MAP_ANCHOR, FOOD_SERVICE_MAP_ID } from '../../constants/zoo';
+import { getSearchMapPlaces } from '../../viewmodels/useMapViewModel';
 import { Animal, MapPlace } from '../../models';
-
-const mapRepository = createMapRepository();
 
 function matchesQuery(query: string, ...values: Array<string | undefined | null>) {
   const normalized = query.trim().toLocaleLowerCase();
@@ -22,7 +19,9 @@ function mapPlaceToSearchResult(place: MapPlace): SearchPlaceResult {
     name: place.name,
     description: place.description,
     kind: place.kind,
-    placeTypeLabel: place.kind === 'service' ? 'Servicio' : place.kind === 'entrance' ? 'Acceso' : 'Lugar',
+    placeTypeLabel: place.kind === 'entrance'
+      ? 'Acceso'
+      : place.kind === 'service' || place.isVisitorService ? 'Servicio' : 'Lugar',
   };
 }
 
@@ -34,6 +33,7 @@ export default function SearchRoute() {
     destination?: string;
   }>();
   const { getAnimals } = useAnimalViewModel();
+  const { snapshot } = useVisitorProgress();
   const { isOffline } = useNetworkStatus();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SearchFilter>('all');
@@ -54,30 +54,12 @@ export default function SearchRoute() {
 
   useEffect(() => {
     let isActive = true;
-    Promise.all([mapRepository.getPlaces(), mapRepository.getZooPlaces().catch(() => [])])
-      .then(([mapPlaces, zooPlaces]) => {
+    getSearchMapPlaces()
+      .then((mapPlaces) => {
         if (!isActive) return;
-        const zooMarkers = zooPlaces
-          .map(toZooPlaceMarker)
-          .filter((place): place is MapPlace => place !== null)
-          .map((place) => ({
-            id: place.id,
-            name: place.name,
-            description: place.description,
-            kind: place.kind,
-            placeTypeLabel: place.isVisitorService ? 'Servicio' : 'Lugar',
-          }));
-        const hasFoodMarker = zooMarkers.some((place) => place.id === `zoo-place-17` || place.name === 'Establecimientos de comida');
-        const basePlaces = mapPlaces
-          .filter((place) => {
-            if (!place.visible) return false;
-            if (place.id === FOOD_SERVICE_MAP_ID) return !hasFoodMarker;
-            return zooPlaces.length === 0 || (place.id !== 'restrooms' && place.id !== 'main-entrance');
-          })
-          .map(mapPlaceToSearchResult);
         const deduped = new Map<string, SearchPlaceResult>();
-        for (const place of [...basePlaces, ...zooMarkers]) {
-          deduped.set(place.id, place);
+        for (const place of mapPlaces) {
+          deduped.set(place.id, mapPlaceToSearchResult(place));
         }
         setPlaces(Array.from(deduped.values()));
       })
@@ -89,14 +71,17 @@ export default function SearchRoute() {
 
   const filteredAnimals = useMemo(() => {
     if (filter === 'service') return [];
-    return animals.filter((animal) =>
+    return mergeDiscoveredSpecies(animals, snapshot).filter((animal) =>
       matchesQuery(query, animal.nickname, animal.commonName, animal.scientificName, animal.zone),
     );
-  }, [animals, filter, query]);
+  }, [animals, filter, query, snapshot]);
 
   const filteredPlaces = useMemo(() => {
     if (filter === 'animal') return [];
-    return places.filter((place) => matchesQuery(query, place.name, place.description, place.placeTypeLabel));
+    return places.filter((place) => (
+      (filter !== 'service' || place.kind !== 'animal')
+      && matchesQuery(query, place.name, place.description, place.placeTypeLabel)
+    ));
   }, [filter, places, query]);
 
   const goToMapFocus = (id: string) => {
@@ -128,7 +113,7 @@ export default function SearchRoute() {
       onAnimalPress={(id) => {
         if (selectForTour === 'true') {
           if (returnTo === 'map') {
-            goToMapFocus(id);
+            router.replace({ pathname: '/map', params: { speciesId: id } });
             return;
           }
           const animal = animals.find((item) => item.id === id);

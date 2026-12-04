@@ -9,7 +9,7 @@
 ## Implementación
 
 - [x] **T-01** (CA-01, CA-07): Añadir a `createVisitorApi` las llamadas de progreso, colección, logros, misiones y `discoveries`. La base sigue siendo `EXPO_PUBLIC_API_URL` con `/api/v1` ya incluido.
-- [x] **T-02** (CA-04, CA-05, CA-06, RN-04): Cola en `src/services/scanQueue.ts` con AsyncStorage ya instalado. No instalar otra dependencia. Al borrar la cuenta, vaciar la cola.
+- [x] **T-02** (CA-04, CA-05, CA-06, RN-04): Cola en `src/services/scanQueue.ts` con AsyncStorage. Probar que se limpia al cerrar sesión o borrar la cuenta y que un registro local inválido no bloquea escaneos posteriores.
 - [x] **T-03** (CA-01, CA-02, CA-03): Perfil, colección, logros y misiones leen el contrato. Sin sesión siguen el prototipo donde la spec 004 ya lo exige para el nombre.
 - [x] **T-04** (CA-07): Pantalla de resultado: descubierto, ya descubierto, código inválido y escaneo vencido.
 - [x] **T-05** (CA-08): Retirar `MOCK_LEADERBOARD`, `MOCK_REWARDS` y sus modelos de la app.
@@ -32,3 +32,4 @@ No hay tarea de base de datos. La cámara queda en la spec 006.
 - [x] **T-13** (CA-01, CA-07): El perfil pasa a una ficha. El total de descubiertos usa la lista de la colección. Logros recientes: 5, con desplazamiento. Botones del resultado, uno por renglón. Jest: profile, catalogs, result y navigation en verde.
 - [x] **T-14** (CA-07): Enmienda. `empty_enclosure` muestra «Sin animales» y «Este recinto no tiene animales en exhibición.» en recuadro crema, sin puntos y sin «¡Este ya es tuyo!».
 - [x] **T-15** (CA-03, `api-005` CA-19): Mostrar en Aventura las misiones pendientes del catálogo ampliado y respetar el estado completado de la API. Jest verificó ambos estados. Pasaron 72 suites y 461 pruebas.
+- [x] **T-16** (CA-07): Ajustar el ancho de las etiquetas de las especies recién descubiertas y verificar nombres largos y múltiples en `progress/result.test.tsx`. El 2026-12-04 pasaron 74 suites y 510 pruebas, con TypeScript sin errores. La comprobación del ajuste visual en un dispositivo Android queda pendiente.

@@ -8,6 +8,7 @@ import { syncZooData } from '../services/zooSyncService';
 import { clearNotificationPreferences } from '../push/notificationPreferences';
 import { unregisterPushToken } from '../push/pushRegistration';
 import { clearFavoriteCopies } from '../repositories/favoriteAnimals';
+import { clearMemories } from '../memories/memoryStore';
 
 export type AccountSessionStatus = 'bootstrapping' | 'guest' | 'authenticated';
 
@@ -44,6 +45,7 @@ function setStatus(next: AccountSessionStatus) {
   status = next;
   if (previous !== next && (next === 'guest' || next === 'authenticated')) {
     clearSharedProgress();
+    clearMemories();
   }
   if (next === 'guest') clearProfileCache();
   emit();
@@ -161,10 +163,10 @@ export const accountSession = {
   },
   async logout() {
     try {
-      await unregisterPushToken();
+      await unregisterPushToken().catch(() => undefined);
       await repository.logout();
     } finally {
-      await clearFavoriteCopies();
+      await Promise.all([clearFavoriteCopies(), clearScanQueue()]);
     }
     await activeStorage.clear();
     setStatus('guest');
@@ -222,7 +224,7 @@ export const accountSession = {
     return repository.changePassword(currentPassword, password);
   },
   async deleteAccount(password: string) {
-    await unregisterPushToken();
+    await unregisterPushToken().catch(() => undefined);
     const result = await repository.deleteAccount(password);
     if (result.ok) {
       await clearFavoriteCopies();
@@ -258,6 +260,7 @@ export const accountSession = {
     listeners.clear();
     clearProfileCache();
     clearSharedProgress();
+    clearMemories();
     await clearFavoriteCopies();
     await activeStorage.clear();
     useMock();

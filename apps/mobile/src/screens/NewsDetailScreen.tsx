@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, BackButton, Card, ImageOrPlaceholder, OfflineBanner, ScreenContainer } from '../components/ui';
+import { AppText, BackButton, Button, Card, ImageOrPlaceholder, OfflineBanner, ScreenContainer } from '../components/ui';
 import { News } from '../models';
 import { colors, spacing } from '../theme/tokens';
 
@@ -10,9 +10,10 @@ interface NewsDetailScreenProps {
   error?: string | null;
   isOffline?: boolean;
   onBackPress: () => void;
+  onRetry?: () => void;
 }
 
-export function NewsDetailScreen({ news, loading = false, error, isOffline = false, onBackPress }: NewsDetailScreenProps) {
+export function NewsDetailScreen({ news, loading = false, error, isOffline = false, onBackPress, onRetry }: NewsDetailScreenProps) {
   if (loading) {
     return (
       <ScreenContainer scroll={false}>
@@ -26,13 +27,21 @@ export function NewsDetailScreen({ news, loading = false, error, isOffline = fal
   if (error || !news) {
     return (
       <ScreenContainer>
+        {isOffline && <OfflineBanner />}
         <View style={styles.message}>
           <AppText variant="body">{error || 'No se encontró la noticia.'}</AppText>
+          {error && onRetry ? <Button label="Reintentar" compact onPress={onRetry} /> : null}
           <BackButton onPress={onBackPress} />
         </View>
       </ScreenContainer>
     );
   }
+
+  const article = news.content?.trim() || news.body?.trim();
+  const validity = news.startDate && news.endDate
+    ? news.startDate === news.endDate ? `Vigente el ${news.startDate}` : `Vigente del ${news.startDate} al ${news.endDate}`
+    : news.startDate ? `Vigente desde el ${news.startDate}`
+    : news.endDate ? `Vigente hasta el ${news.endDate}` : null;
 
   return (
     <ScreenContainer>
@@ -40,15 +49,18 @@ export function NewsDetailScreen({ news, loading = false, error, isOffline = fal
       <View style={styles.content}>
         <BackButton onPress={onBackPress} />
         <AppText variant="title">{news.title}</AppText>
-        {news.date ? <AppText variant="body" color="textMuted">{news.date}</AppText> : null}
+        {news.category || news.date ? (
+          <AppText variant="body" color="textMuted">{[news.category, news.date].filter(Boolean).join(' · ')}</AppText>
+        ) : null}
+        {validity ? <AppText variant="small" color="textMuted">{validity}</AppText> : null}
         <ImageOrPlaceholder
           source={news.imageUrl?.trim() ? { uri: news.imageUrl.trim() } : null}
           tint={colors.primary}
           style={styles.image}
         />
-        {news.content ? (
+        {article ? (
           <Card style={styles.details}>
-            <AppText variant="body">{news.content}</AppText>
+            <AppText variant="body">{article}</AppText>
           </Card>
         ) : null}
       </View>

@@ -30,9 +30,11 @@ export function useQrScanViewModel(router: Router, deps?: Partial<QrScanViewMode
   const [validationError, setValidationError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState('');
   const lastScanRef = useRef<{ code: string; at: number } | null>(null);
+  const inFlight = useRef(false);
 
   const processRawCode = useCallback(
     async (raw: string) => {
+      if (inFlight.current) return;
       const code = resolved.normalize(raw);
       if (!code) {
         setValidationError('El código no es válido. Verifica e inténtalo de nuevo.');
@@ -42,12 +44,17 @@ export function useQrScanViewModel(router: Router, deps?: Partial<QrScanViewMode
       const last = lastScanRef.current;
       if (last && last.code === code && now - last.at < DEBOUNCE_MS) return;
       lastScanRef.current = { code, at: now };
+      inFlight.current = true;
       setValidationError(null);
       setBusy(true);
       try {
         const presentation = await resolved.submit(code);
         resolved.present(router, presentation);
+      } catch {
+        lastScanRef.current = null;
+        setValidationError('No se pudo registrar el escaneo. Intenta de nuevo.');
       } finally {
+        inFlight.current = false;
         setBusy(false);
       }
     },

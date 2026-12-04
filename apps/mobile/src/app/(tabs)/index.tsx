@@ -10,6 +10,7 @@ import {
 } from '../../navigation/portal';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { useHomeViewModel, type HomeListRefresh } from '../../viewmodels/useHomeViewModel';
+import { useAnimalCatalog } from '../../viewmodels/useAnimalViewModel';
 import { useNetworkStatus } from '../../viewmodels/useNetworkStatus';
 import { useVisitorProfile } from '../../viewmodels/useVisitorProfile';
 import { useUserViewModel } from '../../viewmodels/useUserViewModel';
@@ -46,6 +47,7 @@ export default function HomeRoute() {
   const { profile } = useVisitorProfile();
   const { ids: favoriteIds } = useVisitorFavorites();
   const progress = useVisitorProgress();
+  const liveCatalog = useAnimalCatalog(false);
   const { missions, status: userStatus, error: userError, refresh: refreshUser } = useUserViewModel();
   const params = useLocalSearchParams<{ panel?: string }>();
   const [pendingScans, setPendingScans] = useState<QueuedScan[]>([]);
@@ -173,13 +175,13 @@ export default function HomeRoute() {
   }, [refreshLists, reloadScans]);
 
   const missionSource = progress.snapshot?.missions ?? missions;
-  const catalog = mergeDiscoveredSpecies(featuredAnimals, progress.snapshot);
+  const catalog = mergeDiscoveredSpecies(liveCatalog ?? featuredAnimals, progress.snapshot);
   const discoveredInCatalog = catalog.filter((animal) => animal.isDiscovered).length;
 
   return (
     <HomeScreen
       appName="ARCA-NB"
-      featuredAnimals={animalsInFavoriteOrder(catalog, favoriteIds)}
+      featuredAnimals={animalsInFavoriteOrder(catalog.filter((animal) => animal.isDiscovered), favoriteIds)}
       events={events}
       news={news}
       loading={loading}
@@ -205,8 +207,8 @@ export default function HomeRoute() {
       refreshing={refreshing}
       onRefresh={() => refreshLists()}
       visitorName={profile?.nickname}
-      discoveredCount={loading ? undefined : discoveredInCatalog}
-      totalAnimals={loading ? undefined : catalog.length}
+      discoveredCount={loading && !liveCatalog ? undefined : discoveredInCatalog}
+      totalAnimals={loading && !liveCatalog ? undefined : catalog.length}
     />
   );
 }

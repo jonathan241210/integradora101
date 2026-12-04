@@ -8,7 +8,7 @@ const fs = jest.requireActual<{
 }>('fs');
 const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path');
 import { Text } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { VisitorFavoriteSpeciesList } from '@arca/api-client';
 import { AnimalDetailScreen } from '../src/screens/AnimalDetailScreen';
@@ -64,20 +64,22 @@ function Sheet({
   store,
   offline,
   animalId,
+  discovered = true,
 }: {
   client: FavoriteClient | null;
   store: ReturnType<typeof createFavoriteAnimals>;
   offline: boolean;
   animalId: string;
+  discovered?: boolean;
 }) {
   const favorites = useFavoriteAnimals(client, store, offline);
-  const shown = animal(animalId, animalId === '3' ? 'Jaguar' : 'Lobo');
+  const shown = { ...animal(animalId, animalId === '3' ? 'Jaguar' : 'Lobo'), isDiscovered: discovered };
   return (
     <AnimalDetailScreen
       animal={shown}
-      isFavorite={favorites.ids.includes(animalId)}
+      isFavorite={discovered && favorites.ids.includes(animalId)}
       favoriteMessage={favorites.error}
-      onToggleFavorite={() => { void favorites.toggle(animalId); }}
+      onToggleFavorite={() => { void favorites.toggle(animalId, shown.isDiscovered); }}
     />
   );
 }
@@ -86,6 +88,97 @@ describe('favoritos de la cuenta', () => {
   beforeEach(async () => {
     await accountSession.resetForTests();
     await AsyncStorage.clear();
+  });
+
+  it('mobile-019 CA-03: avisa que hay que descubrir la especie sin enviar un PUT', async () => {
+    const update = jest.fn(async () => list([3]));
+    const view = await render(<Sheet
+      client={{ listFavoriteSpecies: async () => list([3]), updateFavoriteSpecies: update }}
+      store={createFavoriteAnimals(new MemoryKeyValueStorage())}
+      offline={false}
+      animalId="3"
+      discovered={false}
+    />);
+    await fireEvent.press(view.getByRole('button', { name: 'Marcar Jaguar como favorito' }));
+    expect(view.getByText('Desbloquea este animal para agregarlo a favoritos.')).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('mantiene el corazón apagado si falla el guardado y permite reintentar una sola petición', async () => {
+    let finish!: (value: VisitorFavoriteSpeciesList) => void;
+    const update = jest.fn().mockRejectedValueOnce(apiError(500, 'No disponible ahora.'))
+      .mockRejectedValueOnce({})
+      .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const view = await render(<Sheet client={{ listFavoriteSpecies: async () => list([]), updateFavoriteSpecies: update }}
+      store={createFavoriteAnimals(new MemoryKeyValueStorage())} offline={false} animalId="3" />);
+    const button = view.getByRole('button', { name: 'Marcar Jaguar como favorito' });
+    await fireEvent.press(button);
+    expect(await view.findByText('No disponible ahora.')).toBeTruthy();
+    await fireEvent.press(button);
+    expect(await view.findByText('No se pudo guardar el favorito.')).toBeTruthy();
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    expect(update).toHaveBeenCalledTimes(3);
+    finish(list([3]));
+    expect(await view.findByRole('button', { name: 'Quitar Jaguar de favoritos' })).toBeTruthy();
+  });
+
+  it('ignora una lista incompleta y conserva una respuesta válida al reabrir la pantalla', async () => {
+    const store = createFavoriteAnimals(new MemoryKeyValueStorage());
+    const favorite = { id: 3 };
+    const client: FavoriteClient = {
+      listFavoriteSpecies: jest.fn()
+        .mockResolvedValueOnce({ data: [null, { id: 1.5 }] })
+        .mockResolvedValueOnce({ data: [favorite] }),
+      updateFavoriteSpecies: jest.fn(),
+    };
+    const { result, unmount } = await renderHook(() => useFavoriteAnimals(client, store));
+    await waitFor(() => expect(result.current.ids).toEqual(['3']));
+    await unmount();
+    expect(client.updateFavoriteSpecies).not.toHaveBeenCalled();
+  });
+
+  it('no escribe una lectura tardía cuando ya se cerró la ficha de favoritos', async () => {
+    let resolve!: (response: VisitorFavoriteSpeciesList) => void;
+    const store = createFavoriteAnimals(new MemoryKeyValueStorage());
+    const client: FavoriteClient = {
+      listFavoriteSpecies: () => new Promise((finish) => { resolve = finish; }),
+      updateFavoriteSpecies: jest.fn(),
+    };
+    const { unmount } = await renderHook(() => useFavoriteAnimals(client, store));
+    await unmount();
+    await act(async () => resolve(list([3])));
+    expect(await store.readCopy()).toEqual([]);
+  });
+
+  it('omite una respuesta vacía y no escribe la confirmación si el usuario ya se fue', async () => {
+    let confirm!: (response: VisitorFavoriteSpeciesList) => void;
+    const store = createFavoriteAnimals(new MemoryKeyValueStorage());
+    const client: FavoriteClient = {
+      listFavoriteSpecies: jest.fn().mockResolvedValueOnce(null)
+        .mockImplementationOnce(() => new Promise((finish) => { confirm = finish; })),
+      updateFavoriteSpecies: jest.fn(),
+    };
+    const { unmount } = await renderHook(() => useFavoriteAnimals(client, store));
+    await waitFor(() => expect(client.listFavoriteSpecies).toHaveBeenCalledTimes(2));
+    await unmount();
+    await act(async () => confirm(list([3])));
+    expect(await store.readCopy()).toEqual([]);
+  });
+
+  it('conserva el favorito antiguo para otro intento si falla su migración temporalmente', async () => {
+    const storage = new MemoryKeyValueStorage();
+    const key = 'visitor.favorite-animal-ids';
+    await storage.setItem(key, JSON.stringify(['3']));
+    const store = createFavoriteAnimals(storage);
+    const client: FavoriteClient = {
+      listFavoriteSpecies: jest.fn().mockResolvedValue(list([])),
+      updateFavoriteSpecies: jest.fn().mockRejectedValue(apiError(503, 'Intenta más tarde.')),
+    };
+    const { result } = await renderHook(() => useFavoriteAnimals(client, store));
+    await waitFor(() => expect(client.updateFavoriteSpecies).toHaveBeenCalledWith(3, true));
+    expect(result.current.ids).toEqual([]);
+    expect(await store.readLegacy()).toEqual(['3']);
   });
 
   it('CA-01 el corazón sigue la lista de la cuenta', async () => {

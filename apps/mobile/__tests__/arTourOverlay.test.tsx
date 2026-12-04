@@ -202,7 +202,7 @@ describe('Mobile 015 â€” AR location-based overlay (CA-01, CA-02, CA-07, CA
       expect(view.queryByTestId('ar-camera-feed-layer')).toBeNull();
       expect(request).not.toHaveBeenCalled();
       await fireEvent.press(view.getByRole('button', { name: 'Volver al mapa 2D' }));
-      await fireEvent.press(view.getByRole('button', { name: 'Buscar animales' }));
+      await fireEvent.press(view.getByRole('button', { name: 'Buscar' }));
       expect(search).toHaveBeenCalledTimes(1);
     });
   });

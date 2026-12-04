@@ -233,8 +233,10 @@ describe('mobile-011 CA-05: cobertura de ApiZooRepository', () => {
     const http = client(jest.fn().mockResolvedValueOnce({data:[event(1,'Actual')]}).mockResolvedValueOnce({data:event(2,'Detalle actual')}));
     const repo = new ApiZooRepository(http,storage);
     expect((await repo.getEvents())[0].title).toBe('Anterior');
-    expect((await repo.getEventById('2'))?.title).toBe('Detalle anterior');
+    const updated = jest.fn();
+    expect((await repo.getEventById('2', updated))?.title).toBe('Detalle anterior');
     await tick();
+    expect(updated).toHaveBeenCalledWith(expect.objectContaining({ title: 'Detalle actual' }));
     expect((await repo.getEvents())[0].title).toBe('Actual');
     expect((await repo.getEventById('2'))?.title).toBe('Detalle actual');
     expect(http.get).toHaveBeenCalledTimes(2);
@@ -309,6 +311,14 @@ describe('mobile-011 CA-05: cobertura de ApiZooRepository', () => {
       new MemoryKeyValueStorage(),
     );
     expect(await failed.getNews()).toEqual([]);
+  });
+
+  it('CA-08 conserva una noticia cuando la API devuelve un solo registro', async () => {
+    const http = client(jest.fn().mockResolvedValue({
+      data: { id: 23, title: 'Cierre temporal', description: 'Volvemos mañana.' },
+    }));
+    const repo = new ApiZooRepository(http, new MemoryKeyValueStorage());
+    expect(await repo.getNews()).toMatchObject([{ id: '23', title: 'Cierre temporal', body: 'Volvemos mañana.' }]);
   });
 
   it('retorna null ante 404 y usa una copia cacheada si falla la solicitud de detalle', async () => {

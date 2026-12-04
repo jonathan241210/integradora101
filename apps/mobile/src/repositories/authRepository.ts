@@ -11,6 +11,7 @@ export interface AuthFailure {
   code?: 'email_not_verified';
   message: string;
   retryAfterSeconds?: number;
+  fieldErrors?: Record<string, string>;
 }
 
 export type AuthResult = AuthSuccess | AuthFailure;

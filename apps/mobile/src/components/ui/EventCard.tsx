@@ -11,6 +11,7 @@ interface EventCardProps {
 }
 
 export function EventCard({ event, onPress }: EventCardProps) {
+  const details = [event.date, event.time, event.location].filter(Boolean).join(' • ');
   return (
     <TouchableOpacity
       style={styles.card}
@@ -28,9 +29,7 @@ export function EventCard({ event, onPress }: EventCardProps) {
           <Text style={styles.title}>{event.title}</Text>
           <Icon name="chevron-forward" size={18} color={colors.secondary} />
         </View>
-        <Text style={styles.details}>
-          {event.time} • {event.location}
-        </Text>
+        {details ? <Text style={styles.details}>{details}</Text> : null}
       </View>
     </TouchableOpacity>
   );

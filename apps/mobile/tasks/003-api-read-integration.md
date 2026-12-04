@@ -66,9 +66,11 @@
   - Verificación: `homeNewsEvents` CA-12 en verde.
 - [x] **T-30** (CA-01, CA-02, CA-05, CA-06): Reusar la foto pública de la especie en catálogo y ficha, mantener la caché anterior durante la actualización y verificar con Jest los casos de URL inválida, ficha en caché y apertura sin conexión.
 - [x] **T-31** (CA-05): Entregar a Inicio los resultados de la revalidación de noticias y eventos y comprobar la sustitución de las listas cacheadas con Jest.
+- [x] **T-32** (CA-03, CA-09): Conservar el inicio y fin del evento, presentar la categoría y vigencia de noticias y verificar la compatibilidad con respuestas anteriores en `homeNewsEvents.test.tsx`.
 
 ## Evidencia
 
+- 2026-12-04: Jest aprobó 74 suites y 510 pruebas. TypeScript terminó sin errores. `homeNewsEvents.test.tsx` verifica el inicio y fin de los eventos y los datos opcionales de las noticias.
 - 2026-11-24: Jest aprobó 68 suites y 432 pruebas, incluidas las regresiones de caché e Inicio de CA-05. `tsc --noEmit` falló con cinco errores en componentes de mapa y RA ajenos a los archivos de la corrección.
 - Spec aprobada y primeras fases implementadas con almacenamiento en memoria.
 - ADR 0014 aceptado; `AsyncStorage` y `expo-network` instalados, hook de conectividad y banner integrados. Las pruebas y la verificación se registraron después en esta misma lista.

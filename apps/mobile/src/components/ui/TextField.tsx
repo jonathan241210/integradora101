@@ -16,6 +16,7 @@ interface TextFieldProps {
   multiline?: boolean;
   leadingIcon?: string;
   trailing?: ReactNode;
+  error?: string;
 }
 
 export function TextField({
@@ -30,6 +31,7 @@ export function TextField({
   multiline = false,
   leadingIcon,
   trailing,
+  error,
 }: TextFieldProps) {
   return (
     <View style={styles.field}>
@@ -53,6 +55,7 @@ export function TextField({
         />
         {trailing}
       </View>
+      {error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
     </View>
   );
 }

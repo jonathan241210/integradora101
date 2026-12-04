@@ -54,6 +54,7 @@ Archivo: `apps/mobile/__tests__/visitor-memories.test.tsx`. Cliente y selector s
 - [x] **T-28** (CA-13): Ejecutar la suite `visitor-memories` en `apps/mobile` y registrar el resultado. No hace falta la suite completa del monorepo para cerrar esta tarea. Resultado: `npx jest __tests__/visitor-memories.test.tsx --no-coverage` — 19 pruebas en verde.
 - [x] **T-29**: En el PR, enlazar spec, plan y tasks. No incluye el toque del push de `mobile-013` CA-10: esa ruta se conecta cuando esta pantalla exista, en la implementación de `mobile-013`, no aquí. No se modifica el borrado de cuenta de `mobile-004`. La verificación y el pull de memorias quedaron confirmados. Esta task no guarda la URL del PR.
 - [x] **T-30** (CA-06, CA-15, CA-16, RN-15): Enmienda. La lista vuelve a pedirse al montar el hook. Tras guardar, `open_request_id` queda en la copia local. El formulario de alta no se pinta si hay petición abierta o si el id no está rechazado. La corrección pregunta «¿Seguro que quieres enviar la corrección?» y, con 200, oculta los campos y la ruta vuelve a «Mis momentos». Resultado: `npx jest __tests__/visitor-memories.test.tsx --no-coverage` — 21 pruebas en verde.
+- [x] **T-31** (CA-06, CA-14, CA-16, CA-18): `memory-routes.test.tsx` verifica el bloqueo sin fecha, una sola consulta por intento, el cierre de sesión y la actualización por foco y primer plano, incluidas respuestas tardías.
 
 ## Trazabilidad
 

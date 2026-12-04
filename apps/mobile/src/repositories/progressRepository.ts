@@ -176,9 +176,10 @@ function sameSpeciesName(left: string, right: string): boolean {
 }
 
 export function applySpeciesDiscovery(animals: Animal[], collection: SpeciesDiscovery[]): Animal[] {
+  const byId = new Map(collection.map((species) => [String(species.id), species]));
   return animals.map((animal) => {
-    const species = collection.find((item) => String(item.id) === animal.id)
-      ?? collection.find((item) => sameSpeciesName(item.commonName, animal.commonName));
+    const species = byId.get(animal.id)
+      ?? (/^\d+$/.test(animal.id) ? undefined : collection.find((item) => sameSpeciesName(item.commonName, animal.commonName)));
     if (!species) return { ...animal, isDiscovered: false, discoveredAt: null };
     return { ...animal, isDiscovered: species.discovered, discoveredAt: species.discoveredAt };
   });

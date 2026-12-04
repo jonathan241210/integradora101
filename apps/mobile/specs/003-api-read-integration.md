@@ -18,6 +18,13 @@ Para CA-01, CA-02 y CA-06, el catálogo y la ficha usan la foto usable de la esp
 
 El inicio deja de volcar la lista completa de eventos y pasa a mostrar una noticia y un evento, con despliegue hasta tres y salida avisada al portal. No hay spec nueva: esta enmienda reescribe el CA-03 y agrega CA-08, CA-09 y CA-10. La API no cambia. Las noticias salen de `GET /api/v1/news?limit=3` y `GET /api/v1/news/{id}`; los eventos, de `GET /api/v1/events?limit=3` y `GET /api/v1/events/{id}`. El orden lo decide la API: la noticia más nueva primero y el evento de inicio más próximo primero. La app no reordena.
 
+> [Mobile-019](019-visitor-presentation-fixes.md) actualiza el tratamiento de fotos y campos públicos y el orden de eventos que presenta Inicio. El gesto de Colección comparte el catálogo actualizado con Inicio y Perfil.
+
+### Campos de la cartelera pública
+
+- **CA-03.** El detalle de un evento conserva el inicio y el fin (`start_date`, `start_time`, `end_date`, `end_time`) cuando vienen informados, además del título, lugar, descripción e imagen. Si el evento empieza y termina el mismo día, se muestra la fecha una sola vez. La tarjeta en Inicio indica la fecha y hora de inicio y el lugar. El endpoint público actual devuelve una imagen por evento.
+- **CA-09.** La fecha de publicación de una noticia viene de `published_date`. Si el recurso trae categoría o fechas de vigencia, el detalle las muestra como datos adicionales. El listado entrega el resumen (`description`) y el detalle añade el cuerpo (`content`). Cuando falta el cuerpo, el detalle presenta el resumen disponible. La noticia tiene una imagen pública.
+
 ## Problema y contexto
 
 Actualmente, la aplicación móvil (`apps/mobile`) muestra el catálogo de animales, especies y eventos del zoológico utilizando datos estáticos simulados (mocks provenientes de `mobile-002`). Esto impide que los visitantes reciban información verídica, fotos actualizadas del catálogo del zoológico, avisos sobre nuevos eventos o detalles de recintos en tiempo real.

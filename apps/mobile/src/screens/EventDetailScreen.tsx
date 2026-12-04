@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { AppText, BackButton, Card, ImageOrPlaceholder, OfflineBanner, ScreenContainer } from '../components/ui';
+import { AppText, BackButton, Button, Card, ImageOrPlaceholder, OfflineBanner, ScreenContainer } from '../components/ui';
 import { ZooEvent } from '../models';
 import { colors, spacing } from '../theme/tokens';
 
@@ -10,9 +10,10 @@ interface EventDetailScreenProps {
   error?: string | null;
   isOffline?: boolean;
   onBackPress: () => void;
+  onRetry?: () => void;
 }
 
-export function EventDetailScreen({ event, loading = false, error, isOffline = false, onBackPress }: EventDetailScreenProps) {
+export function EventDetailScreen({ event, loading = false, error, isOffline = false, onBackPress, onRetry }: EventDetailScreenProps) {
   if (loading) {
     return (
       <ScreenContainer scroll={false}>
@@ -23,22 +24,13 @@ export function EventDetailScreen({ event, loading = false, error, isOffline = f
     );
   }
 
-  if (error) {
+  if (error || !event) {
     return (
       <ScreenContainer>
+        {isOffline && <OfflineBanner />}
         <View style={styles.message}>
-          <AppText variant="body">{error}</AppText>
-          <BackButton onPress={onBackPress} />
-        </View>
-      </ScreenContainer>
-    );
-  }
-
-  if (!event) {
-    return (
-      <ScreenContainer>
-        <View style={styles.message}>
-          <AppText variant="body">No se encontró el evento.</AppText>
+          <AppText variant="body">{error ?? 'No se encontró el evento.'}</AppText>
+          {error && onRetry ? <Button label="Reintentar" compact onPress={onRetry} /> : null}
           <BackButton onPress={onBackPress} />
         </View>
       </ScreenContainer>
@@ -46,6 +38,8 @@ export function EventDetailScreen({ event, loading = false, error, isOffline = f
   }
 
   const images = event.imageUrls?.length ? event.imageUrls : [null];
+  const starts = [event.date, event.time].filter(Boolean).join(' · ');
+  const ends = [event.endDate === event.date ? undefined : event.endDate, event.endTime].filter(Boolean).join(' · ');
 
   return (
     <ScreenContainer>
@@ -69,15 +63,22 @@ export function EventDetailScreen({ event, loading = false, error, isOffline = f
           )}
         />
         <Card style={styles.details}>
-          <AppText variant="subheading" bold>Fecha y horario</AppText>
-          <AppText variant="body">{event.date} · {event.time}</AppText>
-          <AppText variant="subheading" bold style={styles.locationTitle}>Lugar</AppText>
+          {starts || ends ? (
+            <View style={styles.details}>
+              <AppText variant="subheading" bold>Fecha y horario</AppText>
+              {starts ? <AppText variant="body">{ends ? <AppText bold>Inicio · </AppText> : null}{starts}</AppText> : null}
+              {ends ? <AppText variant="body"><AppText bold>Fin · </AppText>{ends}</AppText> : null}
+            </View>
+          ) : null}
+          <AppText variant="subheading" bold>Lugar</AppText>
           <AppText variant="body">{event.location}</AppText>
         </Card>
-        <Card style={styles.details}>
-          <AppText variant="subheading" bold>Acerca del evento</AppText>
-          <AppText variant="body" color="textMuted">{event.description}</AppText>
-        </Card>
+        {event.description?.trim() ? (
+          <Card style={styles.details}>
+            <AppText variant="subheading" bold>Acerca del evento</AppText>
+            <AppText variant="body" color="textMuted">{event.description}</AppText>
+          </Card>
+        ) : null}
       </View>
     </ScreenContainer>
   );
@@ -89,5 +90,4 @@ const styles = StyleSheet.create({
   imageList: { gap: spacing.md },
   eventImage: { width: 280, height: 180, borderWidth: 1, borderColor: colors.accent },
   details: { gap: spacing.sm },
-  locationTitle: { marginTop: spacing.sm },
 });

@@ -15,6 +15,7 @@ export type FavoriteClient = {
 
 const OFFLINE_MESSAGE = 'Sin conexión.';
 const SAVE_FAILED = 'No se pudo guardar el favorito.';
+const DISCOVERY_REQUIRED = 'Desbloquea este animal para agregarlo a favoritos.';
 const listFlights = new WeakMap<FavoriteStore, Promise<boolean>>();
 
 function isDigits(id: string): boolean {
@@ -151,8 +152,13 @@ export function useFavoriteAnimals(
     }
   }, [client, isOffline, store]);
 
-  const toggle = useCallback(async (id: string) => {
-    if (!client || flight.current || !isDigits(id)) return;
+  const toggle = useCallback(async (id: string, isDiscovered = true) => {
+    if (flight.current) return;
+    if (!isDiscovered) {
+      setError(DISCOVERY_REQUIRED);
+      return;
+    }
+    if (!client || !isDigits(id)) return;
     if (isOffline) {
       setError(OFFLINE_MESSAGE);
       return;

@@ -20,7 +20,7 @@ Quien configura o compila inicia sesión con su propia cuenta de Expo, invitada 
 
 La credencial de Firebase se sube a ese mismo proyecto. En el repositorio no entra: el archivo es `apps/mobile/google-services.json` (está en `.gitignore`) o la variable `GOOGLE_SERVICES_JSON`.
 
-`EXPO_ACCESS_TOKEN`, en el `.env` de la API, es un token de acceso de la organización `arca-nb`. No se versiona. Con `PUSH_ENABLED=true`, `EXPO_PUSH_URL`, `php artisan queue:work` y `php artisan schedule:run` cada minuto, el envío queda como lo describe `apps/api/docs/visitante-push.md`.
+`EXPO_ACCESS_TOKEN`, en el `.env` de la API, se genera en **Access tokens** del dashboard de Expo con una cuenta autorizada en el proyecto de `arca-nb`. La [guía del servidor](../../api/docs/visitante-push.md#variables-de-push) indica de dónde sale cada variable, cómo probar `cacert.pem` y cómo iniciar la cola de Laravel.
 
 ## APK de prueba
 
