@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { VisitorMemoryDto } from '@arca/api-client';
 import { imageProblem, OPINION_RULE } from '../memories/memoryCopy';
-import { replaceMemory } from '../memories/memoryStore';
+import { memorySessionGeneration, replaceMemory } from '../memories/memoryStore';
 import { pickMemoryImage, type MemoryFile } from '../memories/pickMemoryImage';
 import { presentMemoryError } from '../memories/presentError';
 import { SUCCESS_TEXT } from '../memories/memoryCopy';
@@ -90,15 +90,18 @@ export function useMemoryForm(repository: MemoryRepository, existing: VisitorMem
     setSuccess(null);
     setBanner(null);
     setNeedsVerification(false);
+    const generation = memorySessionGeneration();
     try {
       const input = { image: file, opinion, consent: true as const };
       const saved = correcting && target
         ? await repository.resubmit(target.id, input)
         : await repository.submit(input);
+      if (generation !== memorySessionGeneration()) return;
       replaceMemory(saved);
       setFinished(true);
       setSuccess(SUCCESS_TEXT);
     } catch (cause) {
+      if (generation !== memorySessionGeneration()) return;
       const shown = presentMemoryError(cause);
       setImageError(shown.image ?? null);
       setOpinionError(shown.opinion ?? null);

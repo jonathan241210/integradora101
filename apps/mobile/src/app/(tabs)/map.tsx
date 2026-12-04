@@ -6,9 +6,11 @@ import { useLocationViewModel } from '../../viewmodels/useLocationViewModel';
 
 export default function MapRoute() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ focus?: string | string[] }>();
+  const params = useLocalSearchParams<{ focus?: string | string[]; speciesId?: string | string[] }>();
   const focus = Array.isArray(params.focus) ? params.focus[0] : params.focus;
+  const speciesId = Array.isArray(params.speciesId) ? params.speciesId[0] : params.speciesId;
   const {
+    places,
     sections,
     filteredPlaces,
     zooPlaces,
@@ -28,6 +30,7 @@ export default function MapRoute() {
     selectPlace,
     clearSelection,
     focusPlace,
+    focusSpecies,
     setDestination,
     dismissArrival,
     checkArrival,
@@ -36,10 +39,9 @@ export default function MapRoute() {
   const { userPosition } = useLocationViewModel();
 
   useEffect(() => {
-    if (focus) {
-      focusPlace(focus);
-    }
-  }, [focus, focusPlace]);
+    if (speciesId) focusSpecies(speciesId);
+    else if (focus) focusPlace(focus);
+  }, [focus, focusPlace, focusSpecies, speciesId]);
 
   useEffect(() => {
     if (userPosition) {
@@ -54,6 +56,7 @@ export default function MapRoute() {
   return (
     <MapScreen
       sections={sections}
+      places={places}
       filteredPlaces={filteredPlaces}
       zooPlaces={zooPlaces}
       pathNodes={pathNodes}

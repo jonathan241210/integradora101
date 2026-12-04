@@ -1,4 +1,4 @@
-import type { ProgressRepository, ProgressSnapshot } from './progressRepository';
+import type { DiscoveryOutcome, ProgressRepository, ProgressSnapshot } from './progressRepository';
 
 type SharedRead = {
   repository: ProgressRepository;
@@ -26,6 +26,23 @@ export function publishSharedProgress(repository: ProgressRepository, snapshot: 
   emit();
 }
 
+export function recordSharedDiscovery(repository: ProgressRepository, outcome: DiscoveryOutcome, scannedAt: string): void {
+  const snapshot = peekSharedProgress(repository);
+  if (!snapshot) {
+    shared = null;
+    return;
+  }
+  const discovered = new Map(outcome.unlockedSpecies.map((species) => [Number(species.id), species.name]));
+  const collection = snapshot.collection.map((species) => {
+    if (!discovered.delete(species.id)) return species;
+    return { ...species, discovered: true, discoveredAt: species.discoveredAt ?? scannedAt };
+  });
+  for (const [id, commonName] of discovered) {
+    if (Number.isInteger(id)) collection.push({ id, commonName, category: null, discovered: true, discoveredAt: scannedAt });
+  }
+  publishSharedProgress(repository, { ...snapshot, progress: outcome.progress, collection });
+}
+
 export function sharedProgressGeneration(): number {
   return generation;
 }
@@ -42,9 +59,9 @@ export function clearSharedProgress(): void {
 }
 
 export function readSharedProgress(repository: ProgressRepository, force = false): Promise<ProgressSnapshot> {
-  if (!force && shared?.repository === repository) {
+  if (shared?.repository === repository) {
     if (shared.flight) return shared.flight;
-    if (shared.snapshot) return Promise.resolve(shared.snapshot);
+    if (!force && shared.snapshot) return Promise.resolve(shared.snapshot);
   }
 
   const previous = shared?.repository === repository ? shared.snapshot : null;

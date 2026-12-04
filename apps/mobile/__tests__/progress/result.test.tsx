@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { ScanResultScreen } from '../../src/screens/ScanResultScreen';
 import type { ScanPresentation } from '../../src/services/scanQueue';
 
@@ -41,7 +42,7 @@ describe('test-ca-07-progress-result-screens', () => {
           pointsAwarded: 100,
           unlockedSpecies: [
             { id: '1', name: 'Tigre de Bengala' },
-            { id: '2', name: 'Guacamaya roja' },
+            { id: '2', name: ' Cocodrilo\n  de pantano de Morelet ' },
             { id: '3', name: 'Jaguar' },
             { id: '4', name: ' ' },
           ],
@@ -51,8 +52,13 @@ describe('test-ca-07-progress-result-screens', () => {
       />,
     );
     expect(view.getByText('Ver Tigre de Bengala')).toBeTruthy();
-    expect(view.getByText('Ver Guacamaya roja')).toBeTruthy();
+    const crocodile = view.getByRole('button', { name: 'Ver Cocodrilo de pantano de Morelet' });
+    expect(StyleSheet.flatten(crocodile.props.style)).toMatchObject({ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48 });
+    const label = view.getByText('Ver Cocodrilo de pantano de Morelet');
+    expect(label.props.numberOfLines).toBeUndefined();
     expect(view.queryByText(/^Ver\s*$/)).toBeNull();
+    await fireEvent.press(crocodile);
+    expect(openSpecies).toHaveBeenCalledWith('2');
     await fireEvent.press(view.getByRole('button', { name: 'Ver Jaguar' }));
     expect(openSpecies).toHaveBeenCalledWith('3');
   });

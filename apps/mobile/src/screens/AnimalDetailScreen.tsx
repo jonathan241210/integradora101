@@ -97,6 +97,7 @@ export function AnimalDetailScreen({
   loading = false,
   error = null,
   isOffline = false,
+  onRetry,
   onBackPress,
   onNavigatePress,
   isFavorite = false,
@@ -105,6 +106,11 @@ export function AnimalDetailScreen({
 }: AnimalDetailProps) {
   const insets = useSafeAreaInsets();
   const [photoOpen, setPhotoOpen] = useState(false);
+  const isDiscovered = Boolean(animal?.isDiscovered);
+
+  useEffect(() => {
+    setPhotoOpen(false);
+  }, [animal?.id, isDiscovered]);
 
   if (loading) {
     return (
@@ -117,13 +123,14 @@ export function AnimalDetailScreen({
   if (error || !animal) {
     return (
       <View style={[styles.center, { marginTop: insets.top }]}>
-        <AppText variant="body" center>No se encontró el animal.</AppText>
+        {isOffline && <OfflineBanner />}
+        <AppText variant="body" center accessibilityLiveRegion="polite">{error ?? 'No se encontró el animal.'}</AppText>
+        {error && onRetry ? <Button label="Reintentar" onPress={onRetry} /> : null}
         {onBackPress && <BackButton onPress={onBackPress} />}
       </View>
     );
   }
 
-  const isDiscovered = Boolean(animal.isDiscovered);
   const photo = animal.imageUrl?.trim() ? { uri: animal.imageUrl.trim() } : null;
   const stats = [
     { label: 'Peso', value: animal.stats?.avgWeight?.trim() },
@@ -223,12 +230,12 @@ export function AnimalDetailScreen({
 
               <Card style={styles.card}>
                 <SectionTitle icon="restaurant-outline" text="Alimentación" />
-                <AppText variant="small" color="textMuted">{animal.diet}</AppText>
+                <AppText variant="small" color="textMuted">{animal.diet || 'Sin información de alimentación.'}</AppText>
               </Card>
 
               <Card style={styles.card}>
                 <SectionTitle icon="sparkles-outline" text="Curiosidades" />
-                <AppText variant="small" color="textMuted">{animal.curiosities}</AppText>
+                <AppText variant="small" color="textMuted">{animal.funFact || animal.curiosities || 'Sin curiosidades publicadas.'}</AppText>
               </Card>
             </>
           ) : (
@@ -237,12 +244,12 @@ export function AnimalDetailScreen({
               <AppText variant="body" color="textMuted">
                 Escanea el código QR de este hábitat para conocer sus características y curiosidades.
               </AppText>
-              {onNavigatePress && <Button label="Escanear QR para descubrir" onPress={onNavigatePress} />}
+              {onNavigatePress && <Button label="Escanear QR para descubrir" compact onPress={onNavigatePress} />}
             </Card>
           )}
         </View>
       </ScrollView>
-      {photoOpen && photo ? (
+      {photoOpen && isDiscovered && photo ? (
         <PhotoViewer source={photo} name={animal.commonName} onClose={() => setPhotoOpen(false)} />
       ) : null}
     </View>

@@ -79,12 +79,13 @@ export function ProfileScreen({ user, displayName, avatarCode, placeholder = fal
           onPress={onMemoriesPress}
           accessibilityRole="button"
           accessibilityLabel="Mis momentos"
+          style={({ pressed }) => [styles.memoriesRow, pressed && styles.memoriesRowPressed]}
         >
-          <Card style={styles.memoriesCard}>
+          <View pointerEvents="none" style={styles.memoriesContent}>
             <Icon name="images" size={22} color={colors.primary} />
             <AppText variant="subheading" bold style={styles.memoriesLabel}>Mis momentos</AppText>
             <Icon name="chevron-forward" size={20} color={colors.textMuted} />
-          </Card>
+          </View>
         </Pressable>
 
         <View style={styles.achievementHeader}>
@@ -187,15 +188,21 @@ const styles = StyleSheet.create({
   achievementsList: { marginTop: spacing.sm },
   recentScroll: { maxHeight: 232 },
   achievementHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  memoriesCard: {
-    padding: spacing.md,
+  memoriesRow: {
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  memoriesRowPressed: { backgroundColor: colors.primarySoft },
+  memoriesContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
   },
   memoriesLabel: { flex: 1 },
   achievementCard: { padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

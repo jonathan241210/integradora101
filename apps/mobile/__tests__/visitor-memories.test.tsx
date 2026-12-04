@@ -10,7 +10,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import type { ApiError, VisitorMemoryDto } from '@arca/api-client';
 import { AppTabBar } from '../src/components/AppTabBar';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import {
   CHANGE_IMAGE,
   CHANGE_OPINION,
@@ -173,18 +173,22 @@ describe('Momentos del visitante', () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockClear();
   });
 
-  it('CA-01 Perfil muestra Mis momentos, no hay pestaña nueva y el permiso se pide al elegir la foto', async () => {
+  it('CA-01 y mobile-019 CA-06: Mis momentos tiene una fila táctil compacta y el permiso se pide al elegir la foto', async () => {
+    const openMemories = jest.fn();
     const profile = await render(
       <ProfileScreen
         user={visitor}
         achievements={[]}
         onAchievementPress={() => undefined}
         onSeeAllAchievementsPress={() => undefined}
-        onMemoriesPress={() => undefined}
+        onMemoriesPress={openMemories}
         onSettingsPress={() => undefined}
       />,
     );
-    expect(profile.getByRole('button', { name: 'Mis momentos' })).toBeTruthy();
+    const memories = profile.getByRole('button', { name: 'Mis momentos' });
+    expect(StyleSheet.flatten(memories.props.style).minHeight).toBe(48);
+    await fireEvent.press(memories);
+    expect(openMemories).toHaveBeenCalledTimes(1);
     expect(ImagePicker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
 
     const bar = await render(
@@ -582,21 +586,18 @@ describe('Momentos del visitante', () => {
       status: null,
       openRequestId: 4,
       canSubmit: false,
-      nextSubmissionAt: null,
     })).toBe('open');
     expect(memoryComposerAccess({
       requestedId: 4,
       status: 'submitted',
       openRequestId: 4,
       canSubmit: false,
-      nextSubmissionAt: null,
     })).toBe('view');
     expect(memoryComposerAccess({
       requestedId: 4,
       status: 'rejected',
       openRequestId: 4,
       canSubmit: false,
-      nextSubmissionAt: null,
     })).toBe('correct');
   });
 
@@ -838,5 +839,33 @@ describe('Momentos del visitante', () => {
     expect(await tokens.read()).toEqual({ accessToken: 'nuevo', refreshToken: 'otro' });
     await repo.list();
     expect(await tokens.read()).toEqual({ accessToken: 'nuevo-2', refreshToken: 'otro' });
+  });
+
+  it('descarta los tokens vigentes cuando la API rechaza su renovación', async () => {
+    const tokens = createMemoryTokenStorage();
+    await tokens.write({ accessToken: 'expirado', refreshToken: 'revocado' });
+    const fetch = jest.fn(async () => jsonResponse(401, { message: 'Sesión cerrada.' }));
+    const repo = createMemoryRepository({ baseUrl: 'https://api.pruebas.invalid', storage: tokens, fetchImpl: fetch });
+    await expect(repo.list()).rejects.toMatchObject({ status: 401 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await tokens.read()).toBeNull();
+  });
+
+  it('habilita el repositorio de Momentos al arrancar con la URL pública configurada', () => {
+    const worker = process.env.JEST_WORKER_ID;
+    const url = process.env.EXPO_PUBLIC_API_URL;
+    try {
+      delete process.env.JEST_WORKER_ID;
+      process.env.EXPO_PUBLIC_API_URL = ' https://api.pruebas.invalid ';
+      jest.isolateModules(() => {
+        const { memoryRepository } = require('../src/repositories/memoryRepository') as typeof import('../src/repositories/memoryRepository');
+        expect(memoryRepository).toEqual(expect.objectContaining({ list: expect.any(Function) }));
+      });
+    } finally {
+      if (worker === undefined) delete process.env.JEST_WORKER_ID;
+      else process.env.JEST_WORKER_ID = worker;
+      if (url === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+      else process.env.EXPO_PUBLIC_API_URL = url;
+    }
   });
 });

@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
-import { ScreenContainer, AppText, ProgressBar, Chip, Card, ImageOrPlaceholder, OfflineBanner } from '../components/ui';
+import { View, FlatList, RefreshControl, StyleSheet, TouchableOpacity } from 'react-native';
+import { ScreenContainer, AppText, Button, ProgressBar, Chip, Card, ImageOrPlaceholder, OfflineBanner } from '../components/ui';
 import { colors, spacing, radius } from '../theme/tokens';
 import { Animal } from '../models';
 
@@ -9,9 +9,12 @@ interface CollectionScreenProps {
   progress: { discovered: number; total: number };
   isOffline?: boolean;
   onAnimalPress: (id: string) => void;
+  refreshing?: boolean;
+  refreshError?: string | null;
+  onRefresh?: () => void;
 }
 
-export function CollectionScreen({ animals, progress, isOffline = false, onAnimalPress }: CollectionScreenProps) {
+export function CollectionScreen({ animals, progress, isOffline = false, onAnimalPress, refreshing = false, refreshError, onRefresh }: CollectionScreenProps) {
   const [filter, setFilter] = React.useState('all');
 
   const filteredAnimals = animals.filter(a => {
@@ -46,10 +49,22 @@ export function CollectionScreen({ animals, progress, isOffline = false, onAnima
             />
           ))}
         </View>
+        {refreshError && !refreshing ? (
+          <View>
+            <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{refreshError}</AppText>
+            {onRefresh ? <Button label="Reintentar" variant="outline" onPress={onRefresh} style={styles.retry} /> : null}
+          </View>
+        ) : null}
       </View>
 
       <FlatList
+        testID="collection-list"
         data={filteredAnimals}
+        onRefresh={onRefresh}
+        refreshing={refreshing}
+        refreshControl={onRefresh ? (
+          <RefreshControl testID="collection-refresh" accessibilityLabel="Actualizar colección" refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+        ) : undefined}
         keyExtractor={(a) => a.id}
         numColumns={2}
         columnWrapperStyle={styles.gridRow}
@@ -100,4 +115,5 @@ const styles = StyleSheet.create({
   statusOff: { backgroundColor: colors.border },
   statusOnText: { color: colors.text },
   statusOffText: { color: colors.textMuted },
+  retry: { alignSelf: 'flex-start', marginTop: spacing.xs },
 });

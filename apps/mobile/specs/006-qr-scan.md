@@ -8,6 +8,8 @@
 - Aprobación funcional: Aprobada
 - Equivalencia en el documento de decisiones previas: 005
 
+> [Mobile-019](019-visitor-presentation-fixes.md) documenta el ciclo de vida de la cámara, el reintento de la vista previa y su relación con la entrada manual.
+
 ## Problema y contexto
 
 La pestaña «Escanear» del prototipo (`mobile-002`) simula resultados con botones de demostración y rutas mock. Con `mobile-005` implementada, la cola (`submitScan`), la API (`api-005` → `POST /api/v1/visitor/discoveries`) y las pantallas de resultado ya existen; falta leer el QR físico del recinto con la cámara y entregar el código opaco del recinto (`enclosure_qr_codes.code`) a esa cola.

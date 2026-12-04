@@ -76,9 +76,69 @@ describe('mobile-011 CA-05: GPS y brújula sin sensores físicos', () => {
     expect(result.current.permissionGranted).toBe(false);
     expect(location.watchHeadingAsync).not.toHaveBeenCalled();
   });
+
+  it('retira la suscripción del GPS que llega después de cerrar el mapa', async () => {
+    let finish!: (subscription: Location.LocationSubscription) => void;
+    location.watchPositionAsync.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const { unmount } = await renderHook(() => useLocationViewModel());
+    await unmount();
+    await act(async () => finish({ remove: removePosition }));
+    expect(removePosition).toHaveBeenCalledTimes(1);
+    expect(location.watchHeadingAsync).not.toHaveBeenCalled();
+  });
+
+  it('reemplaza las suscripciones y solo procesa eventos de la petición más reciente', async () => {
+    let finishHeading!: (subscription: Location.LocationSubscription) => void;
+    location.watchHeadingAsync.mockImplementationOnce((callback) => {
+      heading = callback;
+      return new Promise((resolve) => { finishHeading = resolve; });
+    });
+    const { result } = await renderHook(() => useLocationViewModel());
+    const oldPosition = position;
+    const oldHeading = heading;
+    const oldRemove = jest.fn();
+    await act(async () => { await result.current.requestPermission(); });
+    expect(removePosition).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finishHeading({ remove: oldRemove });
+      oldPosition({ coords: { latitude: 20.08, longitude: -98.72, accuracy: 8 } } as never);
+      oldHeading({ trueHeading: 180 } as never);
+    });
+    expect(oldRemove).toHaveBeenCalledTimes(1);
+    expect(result.current.userPosition).toBeNull();
+    expect(result.current.heading).toBeNull();
+    await act(async () => {
+      heading({ trueHeading: Infinity } as never);
+      expect(result.current.heading).toBeNull();
+      heading({ trueHeading: 359.9 } as never);
+    });
+    expect(result.current.heading).toBe(0);
+  });
 });
 
 describe('mobile-011 CA-05: recorrido, ausencia de destinos y llegada', () => {
+  it('cambia entre paradas aunque el recorrido se abra sin una acción externa de destino', async () => {
+    const { result } = await renderHook(() => useArTourViewModel({ places: MOCK_MAP_PLACES }));
+    await act(async () => result.current.startTour());
+    const first = result.current.currentStop?.id;
+    await act(async () => result.current.nextStop());
+    expect(result.current.currentStop?.id).not.toBe(first);
+    await act(async () => result.current.selectForkStop(first!));
+    expect(result.current.currentStop?.id).toBe(first);
+  });
+
+  it('avisa al mapa al iniciar, retroceder y elegir otro recinto', async () => {
+    const onSelectDestination = jest.fn();
+    const { result } = await renderHook(() => useArTourViewModel({ places: MOCK_MAP_PLACES, onSelectDestination }));
+    await act(async () => result.current.startTour());
+    expect(onSelectDestination).toHaveBeenLastCalledWith(result.current.currentStop?.id);
+    await act(async () => result.current.prevStop());
+    expect(onSelectDestination).toHaveBeenLastCalledWith(result.current.currentStop?.id);
+    const first = result.current.tourStops[0].id;
+    await act(async () => result.current.selectForkStop(first));
+    expect(onSelectDestination).toHaveBeenLastCalledWith(first);
+    expect(onSelectDestination).toHaveBeenCalledTimes(3);
+  });
   it('mantiene controles seguros sin paradas y permite cerrar el recorrido', async () => {
     const { result } = await renderHook(() => useArTourViewModel({ places: [] }));
     await act(async () => {

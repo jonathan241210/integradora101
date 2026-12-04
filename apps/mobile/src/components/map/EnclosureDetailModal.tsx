@@ -26,10 +26,10 @@ export function EnclosureDetailModal({
   place,
   onClose,
 }: EnclosureDetailModalProps) {
-  if (!place) {
-    return null;
-  }
+  return place ? <EnclosureSheet key={place.id} visible={visible} place={place} onClose={onClose} /> : null;
+}
 
+function EnclosureSheet({ visible, place, onClose }: Omit<EnclosureDetailModalProps, 'place'> & { place: MapPlace }) {
   const animals = getEnclosureAnimalsList(place);
   // Por defecto el primer animal viene desplegado para ver su información al instante
   const [expandedAnimalIds, setExpandedAnimalIds] = useState<Record<string, boolean>>({
@@ -104,6 +104,16 @@ export function EnclosureDetailModal({
             ) : null}
             {animals.map((animal: EnclosureAnimalDetail) => {
               const isExpanded = Boolean(expandedAnimalIds[animal.id]);
+              const female = animal.sex === 'Hembra';
+              const male = animal.sex === 'Macho';
+              const fields = [
+                { label: 'Edad', value: animal.age },
+                { label: 'Origen / Procedencia', value: animal.origin },
+                { label: 'Longevidad', value: animal.longevity },
+                { label: 'Alimentación', value: animal.diet },
+                { label: 'Reproducción', value: animal.reproduction },
+                { label: 'Situación en el zoológico', value: animal.veterinaryStatus },
+              ];
 
               return (
                 <View
@@ -118,6 +128,7 @@ export function EnclosureDetailModal({
                   <Pressable
                     testID={`toggle-animal-${animal.id}`}
                     accessibilityRole="button"
+                    accessibilityState={{ expanded: isExpanded }}
                     accessibilityLabel={
                       isExpanded
                         ? `Ocultar datos de ${animal.nickname}`
@@ -139,17 +150,15 @@ export function EnclosureDetailModal({
                           <View
                             style={[
                               styles.sexTag,
-                              animal.sex === 'Macho'
-                                ? styles.sexTagMale
-                                : styles.sexTagFemale,
+                              male ? styles.sexTagMale : female ? styles.sexTagFemale : null,
                             ]}
                           >
                             <AppText
                               variant="caption"
                               bold
-                              color={animal.sex === 'Macho' ? 'primary' : 'text'}
+                              color={male ? 'primary' : 'text'}
                             >
-                              {animal.sex === 'Macho' ? '♂ Macho' : '♀ Hembra'}
+                              {male ? '♂ Macho' : female ? '♀ Hembra' : animal.sex}
                             </AppText>
                           </View>
                         </View>
@@ -185,59 +194,12 @@ export function EnclosureDetailModal({
                         </View>
                       ) : null}
 
-                      <View style={styles.fieldRow}>
-                        <AppText variant="caption" bold color="text">
-                          🎂 Edad:{' '}
-                        </AppText>
-                        <AppText variant="caption" color="textMuted">
-                          {animal.age}
-                        </AppText>
-                      </View>
-
-                      <View style={styles.fieldRow}>
-                        <AppText variant="caption" bold color="text">
-                          📍 Origen / Procedencia:{' '}
-                        </AppText>
-                        <AppText variant="caption" color="textMuted">
-                          {animal.origin}
-                        </AppText>
-                      </View>
-
-                      <View style={styles.fieldRow}>
-                        <AppText variant="caption" bold color="text">
-                          ⏳ Longevidad:{' '}
-                        </AppText>
-                        <AppText variant="caption" color="textMuted">
-                          {animal.longevity}
-                        </AppText>
-                      </View>
-
-                      <View style={styles.fieldRow}>
-                        <AppText variant="caption" bold color="text">
-                          🥩/🌿 Dieta:{' '}
-                        </AppText>
-                        <AppText variant="caption" color="textMuted">
-                          {animal.diet}
-                        </AppText>
-                      </View>
-
-                      <View style={styles.fieldRow}>
-                        <AppText variant="caption" bold color="text">
-                          🍼 Reproducción:{' '}
-                        </AppText>
-                        <AppText variant="caption" color="textMuted">
-                          {animal.reproduction}
-                        </AppText>
-                      </View>
-
-                      <View style={styles.fieldRow}>
-                        <AppText variant="caption" bold color="text">
-                          🩺 Estado veterinario:{' '}
-                        </AppText>
-                        <AppText variant="caption" color="primary">
-                          {animal.veterinaryStatus}
-                        </AppText>
-                      </View>
+                      {fields.filter(({ value }) => Boolean(value)).map(({ label, value }) => (
+                        <View key={label} style={styles.fieldRow}>
+                          <AppText variant="caption" bold>{label}</AppText>
+                          <AppText variant="caption" color="textMuted">{value}</AppText>
+                        </View>
+                      ))}
 
                       {animal.funFact ? (
                         <View style={styles.funFactBox}>

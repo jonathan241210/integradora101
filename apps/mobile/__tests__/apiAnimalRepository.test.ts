@@ -1,5 +1,6 @@
 import { ApiAnimalRepository } from '../src/repositories/apiAnimalRepository';
 import { defaultStorage } from '../src/repositories/storage';
+import { mapSpeciesToAnimalModel } from '../src/repositories/mappers';
 import type { HttpClient } from '@arca/api-client';
 
 describe('ApiAnimalRepository (mobile-003: api-read-integration)', () => {
@@ -14,6 +15,32 @@ describe('ApiAnimalRepository (mobile-003: api-read-integration)', () => {
       delete: jest.fn(),
       setOnUnauthorized: jest.fn(),
     };
+  });
+
+  it('mobile-019 CA-04: lee la ficha pública y conserva la foto publicada en lista y detalle', async () => {
+    const species = {
+      id: 42, common_name: 'Ardillón', scientific_name: null, size_cm: 30,
+      longevity: '6 años', feeding: 'Semillas e insectos', image_url: null,
+    };
+    const image = 'https://example.test/ardillon.jpg';
+    mockHttpClient.get.mockImplementation(async (path) => {
+      if (path === '/enclosures') return { data: [{ animals: [{ species_id: 42, can_receive_visits: true }] }] };
+      if (path === '/published-species') return { data: [{ id: 42, image_url: image, fun_fact: 'Vive en madrigueras.' }] };
+      return { data: path === '/species' ? [species] : species };
+    });
+    const repository = new ApiAnimalRepository(mockHttpClient, defaultStorage);
+    const [card] = await repository.getAllAnimals();
+    expect(await repository.getAnimalById('42')).toEqual(card);
+    expect(card).toMatchObject({
+      imageUrl: image, diet: 'Semillas e insectos', scientificName: '',
+      stats: { size: '30 cm', lifeExpectancy: '6 años' }, funFact: 'Vive en madrigueras.',
+    });
+  });
+
+  it('mobile-019 CA-04: resuelve la ruta de una foto de ejemplar sin foto publicada', () => {
+    const row = { id: 42, common_name: 'Ardillón', scientific_name: null, photo_path: 'animals/151/ardillon.jpg' };
+    expect(mapSpeciesToAnimalModel(row, 'https://zoo.example.test/api/v1').imageUrl)
+      .toBe('https://zoo.example.test/storage/animals/151/ardillon.jpg');
   });
 
   it('CA-01: should fetch and map species list from API using camelCase format', async () => {

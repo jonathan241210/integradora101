@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Vibration } from 'react-native';
 import { MapFilter, MapPlace, MapSection, PathNode, ZooPlace } from '../models';
 import { MapRepository, createMapRepository } from '../repositories';
@@ -10,7 +10,7 @@ import {
   SVG_WIDTH,
 } from '../constants/zoo';
 import { SVG_UNIT_TO_METERS } from '../constants/zooPaths';
-import { toZooPlaceMarker, withCanonicalFoodAnchor } from './useMapMarkers';
+import { mapPlaceMatchesFilter, toZooPlaceMarker, withCanonicalFoodAnchor } from './useMapMarkers';
 
 const defaultRepository = createMapRepository();
 
@@ -29,51 +29,67 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
   const [filter, setFilter] = useState<MapFilter>('all');
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
+  const [focusedSpeciesId, setFocusedSpeciesId] = useState<string | null>(null);
   const [destinationPlaceId, setDestinationPlaceId] = useState<string | null>(null);
   const [arrivedAtPlace, setArrivedAtPlace] = useState<MapPlace | null>(null);
   const [dismissedArrivalPlaceId, setDismissedArrivalPlaceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loadRevision = useRef(0);
 
   const load = useCallback(async () => {
+    const revision = ++loadRevision.current;
+    let revalidated = false;
     setIsLoading(true);
     setError(null);
     try {
       const [loadedPlaces, loadedSections, loadedZooPlaces, loadedPathNodes] = await Promise.all([
-        repository.getPlaces(),
+        repository.getPlaces((updated) => {
+          revalidated = true;
+          if (revision === loadRevision.current) setPlaces(updated);
+        }),
         repository.getSections(),
         repository.getZooPlaces().catch(() => []),
         repository.getPathNodes().catch(() => []),
       ]);
-      setPlaces(loadedPlaces);
+      if (revision !== loadRevision.current) return;
+      if (!revalidated) setPlaces(loadedPlaces);
       setSections(loadedSections);
       setZooPlaces(loadedZooPlaces);
       setPathNodes(loadedPathNodes);
     } catch (loadError: unknown) {
+      if (revision !== loadRevision.current) return;
       console.error('Error loading map data:', loadError);
       setError('No se pudo cargar el mapa. Intenta de nuevo.');
     } finally {
-      setIsLoading(false);
+      if (revision === loadRevision.current) setIsLoading(false);
     }
   }, [repository]);
 
   useEffect(() => {
     void load();
+    return () => { loadRevision.current += 1; };
   }, [load]);
 
   const filteredPlaces = useMemo(
     () =>
       places.filter(
         (place) =>
-          place.visible && (filter === 'all' || place.kind === filter),
+          place.visible && mapPlaceMatchesFilter(place, filter),
       ),
     [filter, places],
   );
 
-  const selectedPlace = useMemo(
-    () => findMapPlace(selectedPlaceId, filteredPlaces, zooPlaces),
-    [filteredPlaces, selectedPlaceId, zooPlaces],
-  );
+  const speciesPlace = useMemo(() => focusedSpeciesId ? places.find((place) => place.visible
+    && place.kind === 'animal'
+    && (place.animals?.some((animal) => animal.speciesId === focusedSpeciesId && animal.canReceiveVisits === true)
+      || (!/^\d+$/.test(focusedSpeciesId) && place.id === focusedSpeciesId))) : undefined,
+  [focusedSpeciesId, places]);
+  const effectiveFocus = speciesPlace?.id ?? focusedPlaceId;
+  const selectedPlace = useMemo(() => {
+    const place = findMapPlace(selectedPlaceId ?? effectiveFocus, filteredPlaces, zooPlaces);
+    return place && mapPlaceMatchesFilter(place, filter) ? place : null;
+  }, [effectiveFocus, filter, filteredPlaces, selectedPlaceId, zooPlaces]);
 
   const destinationPlace = useMemo(
     () => findMapPlace(destinationPlaceId, places, zooPlaces),
@@ -81,21 +97,18 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
   );
 
   const focusedSectionId = useMemo(() => {
-    const focusedPlace = places.find((place) => place.id === focusedPlaceId);
-    if (focusedPlace?.sectionId) return focusedPlace.sectionId;
-    const focusedZooPlace = zooPlaces.find((place) => `zoo-place-${place.id}` === focusedPlaceId);
-    return focusedZooPlace?.svgId ?? null;
-  }, [focusedPlaceId, places, zooPlaces]);
+    const focusedPlace = findMapPlace(effectiveFocus, places, zooPlaces);
+    return focusedPlace?.sectionId ?? null;
+  }, [effectiveFocus, places, zooPlaces]);
 
   const focusNotFound = Boolean(
-    focusedPlaceId
-      && !isLoading
-      && !places.some((place) => place.id === focusedPlaceId)
-      && !zooPlaces.some((place) => `zoo-place-${place.id}` === focusedPlaceId),
+    !isLoading && ((focusedSpeciesId && !speciesPlace)
+      || (focusedPlaceId && !findMapPlace(focusedPlaceId, places, zooPlaces))),
   );
 
   const selectPlace = useCallback((id: string) => {
     setFocusedPlaceId(null);
+    setFocusedSpeciesId(null);
     setSelectedPlaceId(id);
     setDismissedArrivalPlaceId(null);
   }, []);
@@ -103,11 +116,21 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
   const clearSelection = useCallback(() => {
     setSelectedPlaceId(null);
     setFocusedPlaceId(null);
+    setFocusedSpeciesId(null);
   }, []);
 
   const focusPlace = useCallback((id: string | null) => {
     setFocusedPlaceId(id);
+    setFocusedSpeciesId(null);
     setSelectedPlaceId(id);
+    if (id) setFilter('all');
+  }, []);
+
+  const focusSpecies = useCallback((id: string) => {
+    setFocusedSpeciesId(id);
+    setFocusedPlaceId(null);
+    setSelectedPlaceId(null);
+    setFilter((current) => current === 'service' ? 'animal' : current);
   }, []);
 
   const setDestination = useCallback((id: string | null) => {
@@ -174,7 +197,7 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
     filteredPlaces,
     filter,
     selectedPlace,
-    focusedPlaceId,
+    focusedPlaceId: effectiveFocus,
     focusedSectionId,
     focusNotFound,
     destinationPlaceId,
@@ -187,6 +210,7 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
     selectPlace,
     clearSelection,
     focusPlace,
+    focusSpecies,
     setDestination,
     dismissArrival,
     checkArrival,

@@ -79,18 +79,18 @@ export function MemoriesScreen({
         {error ? (
           <Card style={styles.notice}>
             <AppText variant="body" color="danger" accessibilityLiveRegion="polite">{error}</AppText>
-            <Button label="Reintentar" variant="outline" onPress={onRetry} />
+            <Button label="Reintentar" variant="outline" compact onPress={onRetry} />
           </Card>
         ) : null}
 
-        {!canSubmit && nextSubmissionAt ? (
+        {!canSubmit && openRequestId == null ? (
           <Card style={styles.notice}>
             <AppText variant="body" accessibilityLiveRegion="polite">{weeklyText(nextSubmissionAt)}</AppText>
           </Card>
         ) : null}
 
         {blocked ? null : (
-          <Button label="Enviar un momento" onPress={onCreate} />
+          <Button label="Enviar un momento" compact onPress={onCreate} />
         )}
 
         {items.length === 0 && !error ? (
@@ -102,10 +102,11 @@ export function MemoriesScreen({
               <Pressable
                 key={item.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Ver ${item.title}`}
+                accessibilityLabel={`${item.canCorrect ? 'Corregir y reenviar' : 'Ver'} ${item.title}`}
                 onPress={() => onOpen(item.id)}
+                style={[styles.row, { borderLeftColor: edgeColor(item.status) }]}
               >
-                <Card style={[styles.row, { borderLeftColor: edgeColor(item.status) }]}>
+                <View pointerEvents="none" style={styles.rowContent}>
                   <View style={styles.rowHead}>
                     <AppText variant="subheading" bold style={styles.flex}>{item.title}</AppText>
                     <View style={[styles.pill, { backgroundColor: pill.backgroundColor }, item.status === 'in_review' && styles.pillOutline]}>
@@ -119,11 +120,11 @@ export function MemoriesScreen({
                   {item.sentNote ? <AppText variant="body">{item.sentNote}</AppText> : null}
                   {item.publication ? <AppText variant="small" color="textMuted">{item.publication}</AppText> : null}
                   {item.canCorrect ? (
-                    <Button label="Corregir y reenviar" variant="soft" onPress={() => onOpen(item.id)} />
+                    <AppText variant="small" color="primary" bold>Corregir y reenviar</AppText>
                   ) : (
                     <AppText variant="small" color="textMuted">Toca para ver lo enviado y su estado.</AppText>
                   )}
-                </Card>
+                </View>
               </Pressable>
             );
           })
@@ -146,12 +147,14 @@ const styles = StyleSheet.create({
   },
   row: {
     padding: spacing.md,
-    gap: spacing.sm,
+    minHeight: 48,
     backgroundColor: colors.surface,
     borderColor: colors.border,
+    borderWidth: 1,
     borderLeftWidth: 4,
     borderRadius: radius.lg,
   },
+  rowContent: { gap: spacing.sm },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
   pill: {

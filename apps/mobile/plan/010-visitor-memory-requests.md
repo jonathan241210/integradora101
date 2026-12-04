@@ -58,7 +58,9 @@ Traducción visible: `submitted` → «Enviada», `in_review` → «En proceso»
 
 El botón «Enviar petición» espera imagen y consentimiento. La opinión vacía se puede enviar (CA-02). Más de 300 caracteres, un tipo distinto de JPG, PNG o WebP, o más de 5 MB, se avisan en la app y no salen a la red (CA-03).
 
-Con `meta.can_submit` en falso se muestra «Podrás enviar otro momento a partir del {fecha y hora}.» y no se ofrece el alta (CA-14). Con `open_request_id` la lista no muestra «Ya tienes una petición abierta.» ni ofrece otra alta (CA-15). Al tocar la petición se ve lo enviado y el estado, sin campos. Un 422 `open_request` sigue mostrando ese texto en el intento de envío. Un 429 usa el texto del límite.
+Con `meta.can_submit` en falso se bloquea el alta y, si hay una fecha válida, se muestra «Podrás enviar otro momento a partir del {fecha y hora}.» (CA-14). Con `open_request_id` la lista no muestra «Ya tienes una petición abierta.» ni ofrece otra alta (CA-15). Al tocar la petición se ve lo enviado y el estado, sin campos. Un 422 `open_request` sigue mostrando ese texto en el intento de envío. Un 429 usa el texto del límite.
+
+Al cerrar la sesión se limpia la copia en memoria. Cada lectura verifica que la sesión y la solicitud sigan vigentes antes de publicar su respuesta. El detalle por aviso pide la lista una vez y muestra la copia existente mientras se revalida.
 
 Un 201 o un 200 de reenvío sustituye esa fila, marca `open_request_id` con su id cuando el estado sigue abierto, y muestra «Tu petición se envió. El zoológico la revisará; todavía no está publicada.» en la lista (CA-04, CA-16). La ruta vuelve a «Mis momentos». Mientras la petición viaja, un indicador tapa la pantalla y un segundo toque no dispara otro envío (CA-05).
 

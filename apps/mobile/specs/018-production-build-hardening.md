@@ -41,7 +41,7 @@ La revisión final previa a las pruebas reales encontró en la app móvil:
 - **CA-04:** Dado un visitante sin sesión, cuando abre esas pantallas, entonces ve un estado vacío que lo invita a iniciar sesión, sin datos inventados.
 - **CA-05:** Dado un error de red, cuando se cargan esas pantallas, entonces se muestra un mensaje de error en español con opción de reintentar.
 - **CA-06:** Dada la pantalla de cuenta, cuando se muestra, entonces el correo y el nombre son los del visitante autenticado (`/visitor/me`), no los de `MOCK_VISITOR_ACCOUNT`.
-- **CA-07:** Dado un recinto sin ejemplares en la respuesta de la API, cuando se abre su ficha, entonces se muestra «Sin ejemplares para mostrar» y no ejemplares ni estados veterinarios inventados.
+- **CA-07:** Si la respuesta de la API no trae ejemplares, la ficha del recinto muestra «Sin ejemplares para mostrar». Para ejemplares reales, la ficha omite los campos opcionales vacíos, usa `fun_fact` como curiosidad y presenta el estado de estancia como «Situación en el zoológico».
 - **CA-08:** Dado `EXPO_PUBLIC_USE_MOCKS=true` o el entorno de pruebas, cuando se ejecuta la app, entonces los mocks siguen disponibles solo para desarrollo y pruebas.
 
 ## Reglas de negocio

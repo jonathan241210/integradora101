@@ -4,6 +4,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { AppText } from '../ui';
 import { colors, radius, spacing } from '../../theme/tokens';
 import { ArLocationPoint, AR_FOV_DEGREES } from '../../utils/arLocationMath';
+import { useCameraScreenActive } from '../../hooks/useCameraScreenActive';
 
 interface LocationArSceneProps {
   points: ArLocationPoint[];
@@ -15,12 +16,15 @@ interface LocationArSceneProps {
 const CameraLayer = memo(function CameraLayer() {
   const [permission, requestPermission] = useCameraPermissions();
   const isCameraGranted = Boolean(permission?.granted);
+  const cameraActive = useCameraScreenActive();
 
   useEffect(() => {
-    if (!isCameraGranted && permission?.canAskAgain !== false) {
+    if (cameraActive && !isCameraGranted && permission?.canAskAgain !== false) {
       void requestPermission?.().catch(() => undefined);
     }
-  }, [isCameraGranted, permission?.canAskAgain, requestPermission]);
+  }, [cameraActive, isCameraGranted, permission?.canAskAgain, requestPermission]);
+
+  if (!cameraActive) return null;
 
   if (isCameraGranted) {
     return (

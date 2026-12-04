@@ -3,15 +3,15 @@ import {
   AnimalRepository,
   ZooRepository,
   type HomeListRefresh,
-  createAnimalRepository,
   createZooRepository,
 } from '../repositories';
+import { animalRepository, loadAnimalCatalog } from '../repositories/animalCatalog';
 import { Animal, ZooEvent, News } from '../models';
 
 export type { HomeListRefresh };
 
 export function useHomeViewModel(
-  animalRepo: AnimalRepository = defaultAnimalRepository,
+  animalRepo: AnimalRepository = animalRepository,
   zooRepo: ZooRepository = defaultZooRepository
 ) {
   const getFeaturedAnimals = useCallback(async (): Promise<Animal[]> => {
@@ -22,8 +22,8 @@ export function useHomeViewModel(
     return await zooRepo.getEvents();
   }, [zooRepo]);
 
-  const getEventDetails = useCallback(async (id: string): Promise<ZooEvent | null> => {
-    return await zooRepo.getEventById(id);
+  const getEventDetails = useCallback(async (id: string, onRevalidated?: (event: ZooEvent | null) => void): Promise<ZooEvent | null> => {
+    return await zooRepo.getEventById(id, onRevalidated);
   }, [zooRepo]);
 
   const getNews = useCallback(async (): Promise<News[]> => {
@@ -47,7 +47,7 @@ export function useHomeViewModel(
     events: (events: ZooEvent[]) => void;
   }) => {
     const [animals, zooEvents, zooNews] = await Promise.all([
-      animalRepo.getAllAnimals(),
+      animalRepo === animalRepository ? loadAnimalCatalog() : animalRepo.getAllAnimals(),
       zooRepo.getEvents(onRevalidated?.events),
       zooRepo.getNews(onRevalidated?.news),
     ]);
@@ -70,5 +70,4 @@ export function useHomeViewModel(
   };
 }
 
-const defaultAnimalRepository = createAnimalRepository();
 const defaultZooRepository = createZooRepository();

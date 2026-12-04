@@ -2,9 +2,10 @@ import { Achievement, Animal, User, Mission, ZooEvent, News, MapPlace, MapSectio
 import { MOCK_ANIMALS, MOCK_USER, MOCK_MISSIONS, MOCK_EVENTS, MOCK_NEWS, MOCK_ACHIEVEMENTS, MOCK_MILESTONES, MOCK_MAP_SECTIONS, MOCK_MAP_PLACES } from '../mocks/zoo';
 
 export interface AnimalRepository {
-  getAllAnimals(): Promise<Animal[]>;
-  getAnimalById(id: string): Promise<Animal | null>;
+  getAllAnimals(onRevalidated?: (animals: Animal[]) => void): Promise<Animal[]>;
+  getAnimalById(id: string, onRevalidated?: (animal: Animal | null) => void): Promise<Animal | null>;
   getFeaturedAnimals(): Promise<Animal[]>;
+  refreshAnimals?(): Promise<Animal[]>;
 }
 
 export interface UserRepository {
@@ -18,7 +19,7 @@ export type HomeListRefresh = 'manual' | 'push' | 'stale';
 
 export interface ZooRepository {
   getEvents(onRevalidated?: (events: ZooEvent[]) => void): Promise<ZooEvent[]>;
-  getEventById(id: string): Promise<ZooEvent | null>;
+  getEventById(id: string, onRevalidated?: (event: ZooEvent | null) => void): Promise<ZooEvent | null>;
   getNews(onRevalidated?: (news: News[]) => void): Promise<News[]>;
   getNewsById(id: string): Promise<News | null>;
   reloadNewsById(id: string): Promise<News | null>;
@@ -26,7 +27,7 @@ export interface ZooRepository {
 }
 
 export interface MapRepository {
-  getPlaces(): Promise<MapPlace[]>;
+  getPlaces(onRevalidated?: (places: MapPlace[]) => void): Promise<MapPlace[]>;
   getSections(): Promise<MapSection[]>;
   getZooPlaces(): Promise<ZooPlace[]>;
   getPathNodes(): Promise<PathNode[]>;

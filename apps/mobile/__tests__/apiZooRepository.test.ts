@@ -36,7 +36,7 @@ describe('ApiZooRepository (mobile-003: api-read-integration)', () => {
 
     const events = await repository.getEvents();
 
-    expect(mockHttpClient.get).toHaveBeenCalledWith('/events?limit=3');
+    expect(mockHttpClient.get).toHaveBeenCalledWith('/events');
     expect(events).toHaveLength(1);
     expect(events[0].id).toBe('1');
     expect(events[0].title).toBe('Plática Educativa de Felinos');
@@ -187,6 +187,19 @@ describe('ApiZooRepository (mobile-003: api-read-integration)', () => {
     expect(fresh.news[0].title).toBe('Noticia nueva');
     expect(fresh.events[0].title).toBe('Evento nuevo');
     expect(mockHttpClient.get).toHaveBeenCalledWith('/news?limit=3');
-    expect(mockHttpClient.get).toHaveBeenCalledWith('/events?limit=3');
+    expect(mockHttpClient.get).toHaveBeenCalledWith('/events');
+  });
+  it('mobile-019 CA-08: el último evento dado de alta aparece primero aunque empiece después', async () => {
+    const event = (id: number, date: string) => ({ id, name: `Evento ${id}`, start_date: date });
+    const current = [event(2, '2026-12-04'), event(4, '2026-12-06'), event(3, '2026-12-07'), event(1, '2026-12-08')];
+    mockHttpClient.get.mockResolvedValueOnce({ data: current });
+    const repository = new ApiZooRepository(mockHttpClient, new MemoryKeyValueStorage());
+    expect((await repository.getEvents()).map((item) => item.id)).toEqual(['4', '3', '2']);
+
+    mockHttpClient.get.mockResolvedValueOnce({ data: [] });
+    mockHttpClient.get.mockResolvedValueOnce({ data: [...current, event(5, '2026-12-19')] });
+    const refreshed = await repository.refreshNewsAndEvents();
+    expect(refreshed.events.map((item) => item.id)).toEqual(['5', '4', '3']);
+    expect(refreshed.events[0].date).toBe('2026-12-19');
   });
 });

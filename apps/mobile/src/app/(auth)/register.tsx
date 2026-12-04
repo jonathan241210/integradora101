@@ -3,8 +3,7 @@ import { useRouter } from 'expo-router';
 import { RegisterScreen } from '../../screens/RegisterScreen';
 import { AvatarCode } from '../../constants/avatarCatalog';
 import { accountSession } from '../../session/accountSession';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { registrationIssue, validateRegistrationStep, type RegistrationIssue } from '../../viewmodels/authForm';
 
 export default function RegisterRoute() {
   const router = useRouter();
@@ -18,6 +17,7 @@ export default function RegisterRoute() {
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [privacyVersion, setPrivacyVersion] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [issue, setIssue] = useState<RegistrationIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
 
@@ -27,33 +27,24 @@ export default function RegisterRoute() {
 
   const submit = async () => {
     if (inFlight.current) return;
-    if (!firstName.trim() || !nickname.trim() || !email.trim() || !password || !confirmation) {
-      setError('Completa nombre, apodo, correo, contraseña y confirmación.');
+    setError(null);
+    setIssue(null);
+    for (const step of [0, 1, 2]) {
+      const validation = validateRegistrationStep(step, {
+        firstName, nickname, email, password, confirmation, isAdult, acceptedPrivacy, avatarCode,
+      });
+      if (validation) {
+        setIssue(validation);
+        return;
+      }
+    }
+    if (!privacyVersion) {
+      setError('Espera a que se cargue el aviso de privacidad.');
       return;
     }
-    if (!EMAIL_PATTERN.test(email.trim())) {
-      setError('Escribe un correo válido.');
-      return;
-    }
-    if (password !== confirmation) {
-      setError('La confirmación no coincide con la contraseña.');
-      return;
-    }
-    if (!isAdult) {
-      setError('Confirma que eres mayor de 18 años.');
-      return;
-    }
-    if (!acceptedPrivacy || !privacyVersion) {
-      setError('Acepta el aviso de privacidad.');
-      return;
-    }
-    if (!avatarCode) {
-      setError('Elige un avatar del catálogo.');
-      return;
-    }
+    if (!avatarCode) return;
     inFlight.current = true;
     setBusy(true);
-    setError(null);
     try {
       const result = await accountSession.register({
         email,
@@ -65,7 +56,11 @@ export default function RegisterRoute() {
         privacyNoticeVersion: privacyVersion,
       });
       if (!result.ok) {
-        setError(result.message);
+        const [first] = Object.entries(result.fieldErrors ?? {})
+          .flatMap(([field, message]) => registrationIssue(field, message) ?? [])
+          .sort((a, b) => a.step - b.step);
+        if (first) setIssue(first);
+        else setError(result.message);
         return;
       }
       router.replace({ pathname: '/verify-email', params: { email: email.trim() } });
@@ -86,6 +81,7 @@ export default function RegisterRoute() {
       isAdult={isAdult}
       acceptedPrivacy={acceptedPrivacy}
       error={error}
+      serverIssue={issue}
       onFirstNameChange={setFirstName}
       onNicknameChange={setNickname}
       onEmailChange={setEmail}

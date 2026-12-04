@@ -79,6 +79,25 @@ function restaurantRepository(zooPlaces: ZooPlace[]): MapRepository {
 }
 
 describe('MapScreen', () => {
+  it('mobile-019 CA-09: mantiene el plano al alternar filtros y excluye servicios de Animales', async () => {
+    const repository = restaurantRepository([...facilities, food]);
+    const load = jest.spyOn(repository, 'getPlaces');
+    const view = await render(<LiveMap repository={repository} />);
+    await view.findByRole('button', { name: 'Establecimientos de comida, Lugar' });
+    const originalPlan = view.getByTestId('zoo-map-canonical-base');
+    await fireEvent.press(view.getByRole('button', { name: 'Animales' }));
+    expect(view.getByRole('button', { name: 'Animales', selected: true })).toBeTruthy();
+    expect(view.getByTestId('map-marker-juan')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Establecimientos de comida, Lugar' })).toBeNull();
+    expect(view.getByTestId('zoo-map-canonical-base')).toBe(originalPlan);
+
+    await fireEvent.press(view.getByRole('button', { name: 'Servicios' }));
+    expect(view.getByRole('button', { name: 'Establecimientos de comida, Lugar' })).toBeTruthy();
+    expect(view.queryByTestId('map-marker-juan')).toBeNull();
+    expect(view.getByTestId('zoo-map-canonical-base')).toBe(originalPlan);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('mobile-017 CA-12: prefiere el punto de comida de la API dentro del rectángulo canónico', async () => {
     const view = await render(<LiveMap repository={restaurantRepository([...facilities, food])} />);
     const marker = await view.findByRole('button', { name: 'Establecimientos de comida, Lugar' });

@@ -160,11 +160,13 @@ export function MemoryFormScreen({
           <Card style={styles.notice}>
             <AppText variant="subheading" bold>{CONFIRM_CORRECTION}</AppText>
             <AppText variant="body">{CONFIRM_CORRECTION_BODY}</AppText>
-            <Button label="Sí, enviar" onPress={() => { setAsk(false); onSubmit(); }} />
-            <Button label="Cancelar" variant="outline" onPress={() => setAsk(false)} />
+            <View style={styles.confirmActions}>
+              <Button label="Sí, enviar" compact onPress={() => { setAsk(false); onSubmit(); }} />
+              <Button label="Cancelar" variant="outline" compact onPress={() => setAsk(false)} />
+            </View>
           </Card>
         ) : (
-          <Button label="Enviar petición" onPress={pressSend} disabled={!canSend} />
+          <Button label="Enviar petición" compact onPress={pressSend} disabled={!canSend} />
         )}
       </View>
     </ScreenContainer>
@@ -183,6 +185,7 @@ const styles = StyleSheet.create({
   },
   photo: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
+  confirmActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
   notice: {
     padding: spacing.md,
     gap: spacing.xs,

@@ -14,8 +14,8 @@ const canonicalPlaceByName = new Map<string, CanonicalMapEntry>(
 export interface ApiSpeciesResponse {
   id: number | string;
   common_name: string;
-  scientific_name: string;
-  category?: 'mammals' | 'birds' | 'reptiles' | 'aquatic' | 'mammal' | 'bird' | 'reptile' | string;
+  scientific_name: string | null;
+  category?: string | null;
   image_url?: string | null;
   photo_path?: string | null;
   zone_name?: string | null;
@@ -25,6 +25,7 @@ export interface ApiSpeciesResponse {
   size_cm?: number | string | null;
   life_expectancy?: string | null;
   longevity?: string | null;
+  feeding?: string | null;
   diet?: string | null;
   diet_description?: string | null;
   curiosities?: string | null;
@@ -37,11 +38,11 @@ export interface ApiEventResponse {
   name?: string;
   title?: string;
   date?: string;
-  start_date?: string;
-  end_date?: string;
+  start_date?: string | null;
+  end_date?: string | null;
   time?: string;
-  start_time?: string;
-  end_time?: string;
+  start_time?: string | null;
+  end_time?: string | null;
   location?: string;
   description?: string;
   image_path?: string | null;
@@ -60,6 +61,8 @@ export interface ApiNewsResponse {
   category?: string | null;
   published_date?: string | null;
   date?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
   image_url?: string | null;
   image_path?: string | null;
 }
@@ -73,7 +76,8 @@ const MONTHS_ES = [
 /**
  * Elige una URL que el teléfono pueda abrir.
  * Cumple CA-10 y RN-08: http(s) primero. Una ruta `news/` o `events/`
- * se sirve desde `{origen}/storage/`. Una ruta `species/` se sirve desde `{origen}/media/`.
+ * se sirve desde `{origen}/storage/`, igual que las fotos bajo `animals/{id}/`.
+ * Una ruta `species/` se sirve desde `{origen}/media/`.
  * localhost se reescribe al origen de la API.
  */
 export function resolveUsableImageUrl(
@@ -110,7 +114,7 @@ function absoluteHttp(value?: string | null, apiBaseUrl?: string | null): string
 function storagePath(value?: string | null): string | undefined {
   const trimmed = value?.trim().replace(/^\/+/, '') ?? '';
   if (!trimmed || trimmed.includes('..') || trimmed.includes('\\')) return undefined;
-  return /^(news|events|species)\/[^/]+\.(jpg|jpeg|png|webp)$/i.test(trimmed) ? trimmed : undefined;
+  return /^(?:(?:news|events|species)\/|animals\/\d+\/)[^/]+\.(jpg|jpeg|png|webp)$/i.test(trimmed) ? trimmed : undefined;
 }
 
 function storagePublicUrl(path: string, apiBaseUrl?: string | null): string | undefined {
@@ -153,7 +157,7 @@ export function formatPublishedDate(value?: string | null): string | undefined {
 /**
  * Normaliza la categoría según las permitidas por el modelo UI
  */
-function normalizeCategory(category?: string): 'mammals' | 'birds' | 'reptiles' | 'aquatic' | undefined {
+function normalizeCategory(category?: string | null): 'mammals' | 'birds' | 'reptiles' | 'aquatic' | undefined {
   if (!category) return undefined;
   const lower = category.toLowerCase();
   if (lower.startsWith('mammal')) return 'mammals';
@@ -171,16 +175,18 @@ export function mapSpeciesToAnimalModel(
   item: ApiSpeciesResponse,
   apiBaseUrl?: string,
   publishedImage?: string,
+  publishedFunFact?: string,
 ): Animal {
-  const imageUrl = resolveUsableImageUrl(item.image_url, item.photo_path, apiBaseUrl) ?? publishedImage;
-  const sizeValue = item.size ? String(item.size) : item.size_cm ? `${item.size_cm} cm` : '';
-  const longevityValue = item.life_expectancy || item.longevity || '';
+  const imageUrl = resolveUsableImageUrl(item.image_url, null, apiBaseUrl)
+    ?? publishedImage ?? resolveUsableImageUrl(null, item.photo_path, apiBaseUrl);
+  const sizeValue = item.size_cm != null && Number(item.size_cm) > 0 ? `${item.size_cm} cm` : item.size || '';
+  const longevityValue = item.longevity || item.life_expectancy || '';
 
   return {
     id: String(item.id),
     nickname: item.common_name,
     commonName: item.common_name,
-    scientificName: item.scientific_name,
+    scientificName: item.scientific_name ?? '',
     imageUrl,
     category: normalizeCategory(item.category),
     zone: item.zone_name || 'Zona General',
@@ -191,9 +197,9 @@ export function mapSpeciesToAnimalModel(
       size: sizeValue,
       lifeExpectancy: longevityValue,
     },
-    diet: item.diet || item.diet_description || undefined,
+    diet: item.feeding?.trim() || item.diet || item.diet_description || undefined,
     curiosities: item.curiosities || item.characteristics || undefined,
-    funFact: item.fun_fact || undefined,
+    funFact: publishedFunFact ?? (item.fun_fact?.trim() || undefined),
   };
 }
 
@@ -215,6 +221,8 @@ export function mapEventToZooEventModel(item: ApiEventResponse): ZooEvent {
     title,
     date,
     time,
+    endDate: item.end_date?.trim() || undefined,
+    endTime: item.end_time ? `${item.end_time.substring(0, 5)} hrs` : undefined,
     location,
     description,
     imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
@@ -232,6 +240,8 @@ export function mapNewsToModel(item: ApiNewsResponse): News {
     title: item.title || item.titulo || 'Noticia',
     body: item.description || item.body || item.descripcion || '',
     date: formatPublishedDate(item.published_date || item.date),
+    startDate: formatPublishedDate(item.start_date),
+    endDate: formatPublishedDate(item.end_date),
     category: item.category || undefined,
     imageUrl,
     content: item.content?.trim() ? item.content : undefined,
@@ -318,6 +328,8 @@ export function mapEnclosureToMapPlace(item: ApiEnclosureResponse): MapPlace {
         return {
           id: String(a.id),
           name: a.name,
+          speciesId: a.species_id == null && a.species?.id == null ? undefined : String(a.species_id ?? a.species?.id),
+          canReceiveVisits: a.can_receive_visits === true || a.can_receive_visits === 1,
           speciesName,
           scientificName,
           sex: a.sex ?? undefined,

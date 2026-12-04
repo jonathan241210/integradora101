@@ -24,7 +24,7 @@
 
 - [x] **T-07** (CA-01, CA-02, CA-08): `__tests__/hardening/build-config.test.ts`.
 - [x] **T-08** (CA-03, CA-04, CA-05, CA-08): `__tests__/hardening/visitor-data.test.tsx`.
-- [x] **T-09** (CA-06, CA-07, CA-08): `__tests__/hardening/account-and-enclosure.test.tsx`; ajustar pruebas existentes que usaban `characteristics`.
+- [x] **T-09** (CA-06, CA-07, CA-08): `__tests__/hardening/account-and-enclosure.test.tsx`, `__tests__/enclosureDetailModal.test.tsx` y `__tests__/apiMapRepository.branches.test.ts` verifican los datos opcionales de ejemplares y los servicios fijos de respaldo.
 - [x] **T-10** (CA-01..CA-08): Ejecutar `npm run test:coverage`, `tsc --noEmit` y registrar resultados. El 2026-11-24 pasaron las 476 pruebas de 73 suites, con 98,17 % de cobertura de líneas y cero errores de TypeScript.
 
 ## Calidad y entrega

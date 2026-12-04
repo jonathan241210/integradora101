@@ -44,6 +44,8 @@ export interface ZooEvent {
   title: string;
   date: string;
   time: string;
+  endDate?: string;
+  endTime?: string;
   location: string;
   description: string;
   imageUrls?: string[];
@@ -54,6 +56,8 @@ export interface News {
   title: string;
   body: string;
   date?: string;
+  startDate?: string;
+  endDate?: string;
   category?: string;
   imageUrl?: string;
   content?: string;
@@ -88,6 +92,8 @@ export interface MapSection {
 export interface MapPlaceAnimalInfo {
   id: string;
   name: string;
+  speciesId?: string;
+  canReceiveVisits?: boolean;
   speciesName?: string;
   scientificName?: string;
   sex?: string;

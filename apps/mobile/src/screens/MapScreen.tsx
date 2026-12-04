@@ -33,6 +33,7 @@ import type { UserPosition } from '../viewmodels/useLocationViewModel';
 interface MapScreenProps {
   sections: MapSection[];
   filteredPlaces: MapPlace[];
+  places?: MapPlace[];
   zooPlaces?: ZooPlace[];
   pathNodes?: PathNode[];
   filter: MapFilter;
@@ -70,6 +71,7 @@ const emptyZooPlaces: ZooPlace[] = [];
 export function MapScreen({
   sections,
   filteredPlaces,
+  places = filteredPlaces,
   zooPlaces = emptyZooPlaces,
   pathNodes = [],
   filter,
@@ -117,7 +119,7 @@ export function MapScreen({
     );
   }, [userPosition, activeTargetPlace]);
 
-  const { allMapPins, hitWidths } = useMapMarkers(filteredPlaces, zooPlaces, filter);
+  const { allMapPins, hitWidths } = useMapMarkers(places, zooPlaces, filter);
   const selectedMarkerId = selectedPlace?.id ?? focusedPlaceId;
 
   const arTour = useArTourViewModel({
@@ -142,7 +144,7 @@ export function MapScreen({
   const roundedLon = typeof userPosition?.lon === 'number' ? Math.round(userPosition.lon * 10000) / 10000 : null;
 
   const arPoints = useMemo(() => {
-    if (stableHeading == null || roundedLat == null || roundedLon == null) return [];
+    if (!arTour.isTourOpen || stableHeading == null || roundedLat == null || roundedLon == null) return [];
     const enclosureTargets = filteredPlaces
       .filter(
         (place) =>
@@ -180,10 +182,10 @@ export function MapScreen({
     );
     visibleArIdsRef.current = new Set(points.map((p) => p.id));
     return points;
-  }, [filteredPlaces, zooPlaces, stableHeading, roundedLat, roundedLon]);
+  }, [arTour.isTourOpen, filteredPlaces, zooPlaces, stableHeading, roundedLat, roundedLon]);
 
   const nearbyArPoints = useMemo(() => {
-    if (roundedLat == null || roundedLon == null) return [];
+    if (!arTour.isTourOpen || roundedLat == null || roundedLon == null) return [];
     const targets = [
       ...filteredPlaces
         .filter((place) => place.kind === 'animal' && typeof place.gpsLat === 'number' && typeof place.gpsLon === 'number')
@@ -224,10 +226,10 @@ export function MapScreen({
       .filter((point) => point.distanceMeters <= 150)
       .sort((a, b) => a.distanceMeters - b.distanceMeters)
       .slice(0, 8);
-  }, [filteredPlaces, roundedLat, roundedLon, zooPlaces]);
+  }, [arTour.isTourOpen, filteredPlaces, roundedLat, roundedLon, zooPlaces]);
 
   const nearbyPathNode = useMemo(() => {
-    if (roundedLat == null || roundedLon == null) return null;
+    if (!arTour.isTourOpen || roundedLat == null || roundedLon == null) return null;
     let nearest: { id: string; name: string; nodeType: string; distanceMeters: number; instruction: string | null } | null = null;
     for (const node of pathNodes) {
       if (typeof node.gpsLat !== 'number' || typeof node.gpsLon !== 'number') continue;
@@ -257,7 +259,7 @@ export function MapScreen({
       }
     }
     return nearest;
-  }, [pathNodes, roundedLat, roundedLon, stableHeading]);
+  }, [arTour.isTourOpen, pathNodes, roundedLat, roundedLon, stableHeading]);
 
   useEffect(() => {
     if (!userPosition || !arTour.isTourOpen) return;

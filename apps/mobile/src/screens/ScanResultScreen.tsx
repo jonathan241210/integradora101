@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText, BackButton, Button, Icon, ScreenContainer } from '../components/ui';
 import { colors, radius, spacing } from '../theme/tokens';
 import type { ScanPresentation } from '../services/scanQueue';
@@ -9,6 +9,8 @@ interface ScanResultScreenProps {
   onBackPress: () => void;
   onRetryPress?: () => void;
   onOpenSpecies?: (id: string) => void;
+  retrying?: boolean;
+  retryMessage?: string | null;
 }
 
 type ResultMood = 'party' | 'known' | 'soft';
@@ -46,8 +48,11 @@ const CHEER: Record<ScanPresentation['kind'], string> = {
   rate_limited: 'Un momento',
 };
 
-export function ScanResultScreen({ result, onBackPress, onRetryPress, onOpenSpecies }: ScanResultScreenProps) {
-  const unlocked = (result.unlockedSpecies ?? []).filter((species) => species.name?.trim());
+export function ScanResultScreen({ result, onBackPress, onRetryPress, onOpenSpecies, retrying = false, retryMessage }: ScanResultScreenProps) {
+  const unlocked = (result.unlockedSpecies ?? []).flatMap((species) => {
+    const name = species.name?.replace(/\s+/g, ' ').trim();
+    return species.id && name ? [{ id: species.id, name }] : [];
+  });
   const known = result.alreadyKnownSpecies ?? [];
   const unlockedNames = unlocked.length > 0 ? unlocked.map((species) => species.name) : (result.newSpecies ?? []);
   const mood = MOOD[result.kind];
@@ -86,20 +91,20 @@ export function ScanResultScreen({ result, onBackPress, onRetryPress, onOpenSpec
         {unlocked.length > 0 ? (
           <View style={styles.actions}>
             {unlocked.map((species) => (
-              <Pressable
+              <Button
                 key={species.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Ver ${species.name.trim()}`}
+                label={`Ver ${species.name}`}
+                compact
                 onPress={() => onOpenSpecies?.(species.id)}
-                style={styles.animalButton}
-              >
-                <AppText variant="body" bold center color="textOnPrimary" style={styles.animalLabel}>{`Ver ${species.name.trim()}`}</AppText>
-              </Pressable>
+              />
             ))}
           </View>
         ) : null}
         {result.kind === 'pending' || result.kind === 'rate_limited' ? (
-          <Button label="Reintentar" onPress={onRetryPress ?? onBackPress} />
+          <>
+            <Button label={retrying ? 'Reintentando…' : 'Reintentar'} compact disabled={retrying} onPress={onRetryPress ?? onBackPress} />
+            {retryMessage ? <AppText variant="small" color="textMuted" accessibilityLiveRegion="polite">{retryMessage}</AppText> : null}
+          </>
         ) : null}
       </View>
     </ScreenContainer>
@@ -127,16 +132,4 @@ const styles = StyleSheet.create({
   },
   points: { color: colors.accent, fontSize: 32, lineHeight: 40 },
   actions: { alignSelf: 'stretch', gap: spacing.sm },
-  animalButton: {
-    alignSelf: 'stretch',
-    flexShrink: 0,
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  animalLabel: { flexShrink: 1 },
 });

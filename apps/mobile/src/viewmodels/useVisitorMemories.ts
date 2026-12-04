@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { VisitorMemoryDto, VisitorMemoryList } from '@arca/api-client';
-import { peekMemories, rememberMemories, subscribeMemories } from '../memories/memoryStore';
+import { memorySessionGeneration, peekMemories, rememberMemories, subscribeMemories } from '../memories/memoryStore';
 import { presentMemoryError } from '../memories/presentError';
 import { memoryRepository, type MemoryRepository } from '../repositories/memoryRepository';
 
-export function useVisitorMemories(repository: MemoryRepository | null = memoryRepository) {
+export function useVisitorMemories(repository: MemoryRepository | null = memoryRepository, loadOnMount = true) {
   const [list, setList] = useState<VisitorMemoryList | null>(() => peekMemories());
   const [loading, setLoading] = useState(() => peekMemories() === null);
   const [error, setError] = useState<string | null>(null);
+  const requestRevision = useRef(0);
 
   const load = useCallback(async () => {
     if (!repository) {
@@ -17,20 +18,25 @@ export function useVisitorMemories(repository: MemoryRepository | null = memoryR
     }
     setLoading(true);
     setError(null);
+    const generation = memorySessionGeneration();
+    const revision = ++requestRevision.current;
+    const isCurrent = () => generation === memorySessionGeneration() && revision === requestRevision.current;
     try {
       const next = await repository.list();
+      if (!isCurrent()) return;
       rememberMemories(next);
       setList(next);
     } catch (cause) {
-      setError(presentMemoryError(cause).message);
+      if (isCurrent()) setError(presentMemoryError(cause).message);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [repository]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (loadOnMount) void load();
+    return () => { requestRevision.current += 1; };
+  }, [load, loadOnMount]);
 
   useEffect(() => subscribeMemories(() => setList(peekMemories())), []);
 
