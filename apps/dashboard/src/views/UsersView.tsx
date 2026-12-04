@@ -349,6 +349,17 @@ export function UsersView({ state, actions }: StaffAccountsViewModel) {
             <h2>Cuentas del personal</h2>
             <p>{meta ? `${meta.total} cuentas encontradas` : "Cargando cuentas"}</p>
           </div>
+          <SelectField
+            id="users-sort"
+            label="Ordenar por"
+            value={query.sort}
+            onChange={(event) => actions.changeQuery({
+              sort: event.target.value === "name" ? "name" : "newest",
+            })}
+          >
+            <option value="newest">Más recientes</option>
+            <option value="name">Nombre (A–Z)</option>
+          </SelectField>
         </div>
         <ListStatusMessage
           status={status}

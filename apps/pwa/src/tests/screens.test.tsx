@@ -5,22 +5,26 @@ import { describe, expect, it } from 'vitest';
 import { AnimalFormView } from '@/views/AnimalFormView';
 import { AppShell } from '@/views/AppShell';
 import {
+  detailSections,
+  diagnosisModeSections,
   getNavigationSections,
   initialPwaDemoState,
   pwaDemoReducer,
   pwaSections,
+  speciesRequestSections,
 } from '@/viewmodels/pwaDemo';
 
 describe('CA-03 PWA responsive demo screens', () => {
   it('presenta por separado la vista seleccionada en la navegación', () => {
     const signedIn = pwaDemoReducer(initialPwaDemoState, { type: 'authenticated' });
-    const markupBySection = pwaSections.map((section) => {
+    const sections = [...pwaSections, ...diagnosisModeSections, ...detailSections, ...speciesRequestSections];
+    const markupBySection = sections.map((section) => {
       const state = pwaDemoReducer(signedIn, {
         type: 'navigate',
         section: section.id,
       });
 
-      return renderToStaticMarkup(
+      const markup = renderToStaticMarkup(
         <AppShell
           activeSection={state.activeSection}
           onLogout={() => undefined}
@@ -28,15 +32,18 @@ describe('CA-03 PWA responsive demo screens', () => {
           userScope="user:test"
         />,
       );
+      expect(markup).toContain(`<h1>${section.label}</h1>`);
+      expect(markup.match(/<h1[\s>]/g)).toHaveLength(1);
+      expect(markup).not.toContain(`<h2>${section.label}</h2>`);
+      return markup;
     });
 
-    expect(markupBySection).toHaveLength(6);
-    expect(markupBySection[0]).toContain('Resumen de hoy');
+    expect(markupBySection[0]).toContain('herramientas del módulo veterinario');
     expect(markupBySection[1]).toContain('Ejemplares registrados');
-    expect(markupBySection[2]).toContain('Nuevo ejemplar');
+    expect(markupBySection[2]).toContain('Completa los datos del ejemplar');
     expect(markupBySection[3]).toContain('Elige el tipo de diagnóstico');
-    expect(markupBySection[4]).toContain('Seguimiento');
-    expect(markupBySection[5]).toContain('Sincronización');
+    expect(markupBySection[4]).toContain('El seguimiento se registra al guardar un diagnóstico');
+    expect(markupBySection[5]).toContain('Registros pendientes y estado de subida');
     expect(markupBySection[2]).not.toContain('Síntomas observados');
     expect(markupBySection[3]).not.toContain('Descargar PDF');
   });

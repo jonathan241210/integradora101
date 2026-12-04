@@ -38,7 +38,7 @@ Precargar la parte 1 del diagnóstico intenso (online) usando datos ya disponibl
 | Criterio | Prueba automatizada | App/ubicación |
 |---|---|---|
 | CA-01 | MVZ precargado desde perfil y no editable | PWA Vitest (`diagnosis`/nueva) |
-| CA-02 | Selección de animal precarga nombre/especie/identificación/sexo no editables | PWA Vitest |
+| CA-02 | `AnimalPicker` filtra el catálogo disponible en memoria por nombre, especie o identificación. El selector conserva el identificador y precarga los campos editables al elegir un ejemplar. | PWA Vitest |
 | CA-03 | Edad y peso editables; edad no precargada | PWA Vitest |
 | CA-04 | Sin selección, campos dependientes vacíos | PWA Vitest |
 | CA-05 | Error de carga informado sin romper formulario | PWA Vitest |

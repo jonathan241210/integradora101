@@ -47,7 +47,7 @@ Alinear el alta y la ficha de animales al contrato post DBR-014: la API pasa a s
 | CA-01 | Alta con `species_id` existente persiste FK y no crea especie; catálogo disponible | API Feature `AnimalRegistration`/similar (`apps/api/src/tests/Feature`) + PWA (form/envío) |
 | CA-02 | Persiste/expone `birth_date` y/o `estimated_age`; perfil muestra edad calculada o estimada | API Feature + PWA (`screens`/perfil) |
 | CA-03 | `tag_number` respeta comportamiento/validación vigente y unicidad | API Feature + PWA form |
-| CA-04 | Rechaza recinto faltante/inexistente; exige selección | API Feature + PWA form |
+| CA-04 | El campo «Recinto» usa el buscador compartido, filtra por nombre y envía el ID elegido. La API rechaza recintos faltantes o inexistentes. | API Feature + PWA form |
 | CA-05 | Perfil/listado exponen datos de `species` (feeding/longevity/reproduction) y omiten campos retirados de `animals` | API Feature/resource + PWA perfil |
 | CA-06 | Errores muestran mensaje, no éxito, conservan datos | PWA (form/save feedback) |
 | CA-07 | Cobertura por criterio | Suites Vitest/PHPUnit |

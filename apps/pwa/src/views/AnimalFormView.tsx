@@ -1,6 +1,7 @@
 import { Button, Card, Field, SelectField, TextAreaField } from '@arca/ui';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { SearchCombobox } from '@/components/SearchCombobox';
 import { useAnimalActions } from '@/viewmodels/useAnimalActions';
 import {
   formToRecord,
@@ -141,8 +142,6 @@ export function AnimalFormView({ userScope }: { userScope?: string } = {}) {
   return (
     <section className="page-section">
       <div className="page-intro">
-        <p className="eyebrow">Nuevo ejemplar</p>
-        <h2>Registrar animal</h2>
         <p>Completa los datos del ejemplar para registrarlo. Puedes elegir una especie existente o escribir una nueva.</p>
       </div>
 
@@ -212,20 +211,17 @@ export function AnimalFormView({ userScope }: { userScope?: string } = {}) {
                   placeholder="Ej. JAG-001"
                   required
                 />
-                <SelectField
-                  defaultValue=""
+                <SearchCombobox
                   disabled={enclosuresLoading || Boolean(enclosuresError) || enclosures.length === 0}
                   label="Recinto"
                   name="animal-enclosure"
-                  required
-                >
-                  <option disabled value="">
-                    {enclosuresLoading ? 'Cargando recintos…' : 'Seleccionar recinto'}
-                  </option>
-                  {enclosures.map((enclosure) => (
-                    <option key={enclosure.id} value={enclosure.id}>{enclosure.name}</option>
-                  ))}
-                </SelectField>
+                  placeholder="Escribe el nombre del recinto"
+                  noResultsText="No se encontraron recintos con esa búsqueda."
+                  options={enclosures.map((enclosure) => ({
+                    value: String(enclosure.id),
+                    label: enclosure.name,
+                  }))}
+                />
                 {enclosuresLoading && <Spinner label="Cargando recintos…" />}
                 {enclosuresError && (
                   <p className="form-full-width" role="alert">

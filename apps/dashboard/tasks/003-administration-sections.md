@@ -57,6 +57,7 @@ No hay tareas de BD: esta feature no cambia el esquema. La DBR-005 acompaña a `
 - [x] **T-16** (CA-01): `src/tests/administration-navigation.test.tsx`: `getNavigationForProfile` muestra «Usuarios» con `users.manage` o con `operational-staff.manage` [revisión: solo `users.manage`, ver T-34], respeta cada permiso y ya no existe «Usuarios de taquilla».
 - [x] **T-17** (CA-02): Actualizar `src/tests/global-demo-banner.test.tsx`: `App` no renderiza `DemoBanner` en las seis secciones conectadas y sí en Venta e Historial.
 - [x] **T-18** (CA-03, CA-04, CA-05, CA-06, CA-07): Reemplazar `src/tests/ticket-users.test.tsx` por `src/tests/staff-accounts.test.tsx`: columnas, filtros, paginación y estados; rol sugerido y roles asignables; edición con correo de solo lectura; confirmación antes de llamar a la API y contraseña con mostrar/ocultar; 403/404/422 sin alterar la lista y recarga con aviso tras éxito.
+  Verificar las etiquetas del selector de orden, el parámetro enviado y el regreso a la primera página al cambiarlo.
 - [x] **T-19** (CA-08): Reescribir `src/tests/content-management.test.tsx` para noticias y eventos reales: lista, crear/editar/estado/eliminar con confirmación, 422 por campo y ausencia de campo de imagen.
 - [x] **T-20** (CA-09): Reescribir `src/tests/enclosures.test.tsx`: lista con conteo, crear, renombrar, sin eliminar y error por nombre repetido.
 - [x] **T-21** (CA-10): Actualizar `src/tests/dashboard.test.tsx`: datos de la API tal cual, sin cálculos y con estado vacío.

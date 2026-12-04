@@ -830,7 +830,6 @@ export function AnimalProfileView({
           onUpload={(file) => void handlePhotoUpload(file)}
         />
         <div className="profile-hero-text">
-          <p className="eyebrow">Perfil del animal</p>
           <h2>{animal.name}</h2>
           <p>
             {animal.species?.common_name ?? 'Sin especie'}

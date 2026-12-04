@@ -37,6 +37,7 @@ Como personal veterinario, quiero que al iniciar un diagnóstico intenso se prec
 
 - **CA-01 (MVZ desde sesión):** Dado un usuario staff autenticado, cuando abre el diagnóstico intenso, entonces el campo “MVZ” se rellena con el nombre del usuario (`first_name` + `last_name` + `second_last_name` si existe) como valor sugerido y es editable.
 - **CA-02 (Precarga por animal):** Dado que existen animales, cuando el usuario selecciona un animal, entonces se precargan en sus inputs “Nombre”, “Especie”, “Identificación”, “Sexo” y “Edad” (calculada desde `birth_date` o `estimated_age`) con los datos del animal como valores sugeridos y son editables (sin eliminar los campos).
+  El campo «Animal» permite escribir por nombre, especie o identificación y elegir un resultado en el mismo control con teclado o puntero. La precarga ocurre al elegir el ejemplar.
 - **CA-03 (Peso y fecha):** “Peso (kg)” y “Fecha” permanecen editables con su comportamiento actual.
 - **CA-04 (Sin selección):** Dado que no se ha seleccionado animal, cuando se visualiza la parte 1, entonces los campos dependientes del animal permanecen vacíos hasta la selección (MVZ puede seguir precargado desde sesión).
 - **CA-05 (Manejo online/errores):** Dado que la precarga depende de datos en línea, cuando falla la carga de sesión o de animales, entonces se informa el error en español sin romper el formulario y sin afirmar datos incorrectos.

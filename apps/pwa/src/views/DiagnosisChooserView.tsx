@@ -34,10 +34,8 @@ export function DiagnosisChooserView({
   return (
     <section className="page-section">
       <div className="page-intro">
-        <p className="eyebrow">Atención veterinaria</p>
-        <h2>Elige el tipo de diagnóstico</h2>
         <p>
-          Completa el formato clínico y, al guardar, se te pedirá confirmar el seguimiento del
+          Elige el tipo de diagnóstico. Completa el formato clínico y, al guardar, se te pedirá confirmar el seguimiento del
           animal (motivo, estado y próxima revisión).
         </p>
       </div>

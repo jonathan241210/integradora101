@@ -56,8 +56,6 @@ export function HomeView({
     <div className="home-view">
       <section className="welcome-section">
         <div>
-          <p className="eyebrow">Resumen de hoy</p>
-          <h2>¡Hola, equipo veterinario!</h2>
           <p>Consulta y recorre las herramientas del módulo veterinario.</p>
         </div>
         <span className="welcome-icon" aria-hidden="true">
@@ -68,7 +66,6 @@ export function HomeView({
       <section className="quick-actions" aria-labelledby="quick-actions-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Accesos directos</p>
             <h2 id="quick-actions-title">¿Qué deseas hacer?</h2>
           </div>
         </div>

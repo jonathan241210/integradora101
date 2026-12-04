@@ -24,6 +24,17 @@
     return text ? '?' + text : '';
   }
 
+  function mediaUrl(value, base) {
+    if (typeof value !== 'string') return value;
+    var path = value.trim();
+    if (!/^\/(?:media|storage)\//.test(path) || /[\\\x00-\x20]/.test(path)) return value;
+    try {
+      return new root.URL(path, new root.URL(base, root.location && root.location.href)).href;
+    } catch (error) {
+      return value;
+    }
+  }
+
   function request(path, params, shape) {
     if (typeof root.fetch !== 'function' || typeof root.AbortController !== 'function' || typeof root.URLSearchParams !== 'function') {
       return Promise.resolve({ ok: false, reason: 'network' });
@@ -36,9 +47,10 @@
       controller.abort();
     }, TIMEOUT_MS);
 
+    var base = baseUrl();
     return Promise.resolve()
       .then(function () {
-        return root.fetch(baseUrl() + path + buildQuery(params), {
+        return root.fetch(base + path + buildQuery(params), {
           method: 'GET',
           headers: { Accept: 'application/json' },
           credentials: 'omit',
@@ -51,6 +63,12 @@
           var data = body && typeof body === 'object' ? body.data : undefined;
           var valid = shape === 'list' ? Array.isArray(data) : (data !== null && typeof data === 'object' && !Array.isArray(data));
           if (!valid) return { ok: false, reason: 'invalid' };
+          (shape === 'list' ? data : [data]).forEach(function (item) {
+            if (!item || typeof item !== 'object') return;
+            ['image_url', 'model_3d_url'].forEach(function (key) {
+              if (typeof item[key] === 'string') item[key] = mediaUrl(item[key], base);
+            });
+          });
           var meta = body.meta && typeof body.meta === 'object' ? body.meta : {};
           return { ok: true, data: data, meta: meta };
         }, function () {

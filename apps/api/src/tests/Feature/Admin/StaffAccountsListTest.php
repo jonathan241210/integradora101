@@ -5,6 +5,23 @@ namespace Tests\Feature\Admin;
 class StaffAccountsListTest extends AdminFeatureTestCase
 {
     /** CA-01 */
+    public function test_ca01_sorts_filtered_staff_before_pagination(): void
+    {
+        $admin = $this->createAccount('admin');
+        $older = $this->createAccount('cashier', true, ['first_name' => 'Ana', 'last_name' => 'SortStaffFixture']);
+        $newer = $this->createAccount('cashier', true, ['first_name' => 'Zoila', 'last_name' => 'SortStaffFixture']);
+        $older->forceFill(['created_at' => now()->subDay()])->save();
+        $url = '/api/v1/admin/users?role=cashier&search=SortStaffFixture&per_page=1';
+
+        $this->actAs($admin)->getJson($url.'&sort=newest')->assertOk()
+            ->assertJsonPath('data.0.id', $newer->id)
+            ->assertJsonPath('meta.total', 2);
+        $this->getJson($url.'&sort=name')->assertOk()->assertJsonPath('data.0.id', $older->id);
+        $this->getJson($url.'&sort=name&page=2')->assertOk()->assertJsonPath('data.0.id', $newer->id);
+        $this->getJson($url.'&sort=invalid')->assertUnprocessable()->assertJsonValidationErrors('sort');
+    }
+
+    /** CA-01 */
     public function test_ca01_administration_management_lists_filters_orders_and_hides_secrets(): void
     {
         $admin = $this->createAccount('admin');

@@ -147,8 +147,6 @@ export function DiagnosisQuickView({ mvzName = '', userScope }: { mvzName?: stri
   return (
     <section className="page-section printable-document">
       <div className="page-intro no-print">
-        <p className="eyebrow">Atención veterinaria</p>
-        <h2>Diagnóstico rápido</h2>
         <p>Formato de historia clínica con casillas.</p>
       </div>
 

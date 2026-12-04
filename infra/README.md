@@ -125,6 +125,7 @@ El hosting y el servidor de producción siguen por definir. Cuando se elijan, se
 - [ ] `CORS_ALLOWED_ORIGINS` incluye el origen exacto del portal (en desarrollo, `http://localhost:8080`), el mismo requisito de `web-009`. `127.0.0.1:8080` es otro origen.
 - [ ] DBR-013 aplicada en el ambiente (columnas `is_published`, `published_fields`, `image_path`, `deleted_at` en `species`) (api-015).
 - [ ] Disco de medios con la carpeta `species/` persistente y `php artisan storage:link` ejecutado para `public/media` (api-015).
+- [ ] Cuando el portal y los modelos 3D se sirven desde orígenes distintos, las respuestas estáticas `.glb` deben incluir `Access-Control-Allow-Origin`. El servidor local de Artisan y el `.htaccess` de Apache con `mod_headers` lo incluyen para estos archivos públicos. En otros servidores, comprueba la cabecera en la URL final del modelo.
 - [ ] La meta `arca-api-base` de `index.html`, `noticias.html` y `eventos.html` tiene el mismo valor (la base de la API, no el origen del portal).
 - [ ] **Evidencia:** `curl -i -H "Origin: <origen del portal>" <API>/api/v1/published-species` responde `200` con `Access-Control-Allow-Origin` igual a ese origen y `{"data": [...]}`.
 

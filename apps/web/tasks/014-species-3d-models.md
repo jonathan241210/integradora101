@@ -11,5 +11,5 @@
 
 ## Calidad y entrega
 
-- [ ] **T-04** (CA-08): ejecutar pruebas web (`node --test apps/web/src/tests/animals.test.mjs`) y registrar resultado. Node no disponible en este entorno.
+- [x] **T-04** (CA-08): ejecutar pruebas web (`node --test apps/web/src/tests/animals.test.mjs`). La suite de Zoopedia pasó con la regresión para las rutas de medios y el fallo de descarga del modelo.
 - [ ] **T-05**: ejecutar `/verify`, actualizar docs afectadas y enlazar spec/plan/tasks en PR/cambio.

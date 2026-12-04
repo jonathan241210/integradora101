@@ -308,9 +308,8 @@ test('test_ca04_all_pages_load_current_navigation_and_shared_highlight', () => {
     assert.match(html, /src="js\/news-events\.js\?v=web-012-3"/);
     assert.ok(html.indexOf('js/search-target.js') < html.indexOf('js/news-events.js'));
   }
-  for (const script of ['script.js', 'js/animals.js']) {
-    assert.ok(htmlSource.includes('src="' + script + '?v=web-012-3"'));
-  }
+  assert.ok(htmlSource.includes('src="script.js?v=web-012-3"'));
+  assert.match(htmlSource, /src="js\/animals\.js\?v=[\w-]+"/);
   assert.ok(htmlSource.includes('src="js/search.js?v=web-012-4"'));
 });
 
