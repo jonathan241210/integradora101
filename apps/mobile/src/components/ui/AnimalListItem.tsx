@@ -18,6 +18,7 @@ export function AnimalListItem({ animal, onPress }: AnimalListItemProps) {
             source={animal.imageUrl?.trim() ? { uri: animal.imageUrl.trim() } : null}
             tint={animal.placeholderTint}
             style={styles.image}
+            blurRadius={animal.isDiscovered ? 0 : 12}
           />
         </View>
         <View style={styles.content}>

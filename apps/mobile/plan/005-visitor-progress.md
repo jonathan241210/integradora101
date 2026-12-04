@@ -75,6 +75,10 @@ La cola no guarda tokens ni contraseñas. El UUID nace en el teléfono al acepta
 - La spec 006 aún no entrega el código. `submitScan` es el punto de entrada y las pruebas lo llaman directo.
 - Borrar la cuenta limpia la cola en el mismo flujo de `mobile-004`.
 
+## Ajuste de etiquetas de descubrimiento
+
+Para CA-07, cada etiqueta visual y accesible usa el nombre completo de la especie, con sus espacios normalizados. El botón y su texto se extienden al ancho disponible y conservan el alto de acuerdo con el texto. `progress/result.test.tsx` verifica un nombre largo de cocodrilo, la navegación de cada especie y la ausencia de un botón «Ver» sin nombre.
+
 ## Orden y aprobación
 
 1. Spec aprobada, después de `api-005`.

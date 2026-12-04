@@ -26,7 +26,7 @@ En `preview`, `app.config.js` comparte `EXPO_USE_CLEARTEXT` entre el manifiesto 
 | Mobile / config | `apps/mobile/src/config/runtime.ts`, `repositories/apiAnimalRepository.ts`, `apiMapRepository.ts`, `apiZooRepository.ts`, `repositories/index.ts` | `resolveApiBaseUrl()` e `isMockDataEnabled()`. |
 | Mobile / ViewModels | `viewmodels/useUserViewModel.ts`, `viewmodels/useAccessViewModels.ts`, `repositories/visitorAccessRepository.ts` | Datos reales, estados guest/error, cuenta real. |
 | Mobile / Views | `components/ui/VisitorDataGate.tsx`, `screens/GameScreen.tsx`, `screens/HomeScreen.tsx`, `app/(tabs)/{index,game,achievements,achievement-detail,mission-detail,profile,collection,account}.tsx` | Estado vacío, error y reintento en español. |
-| Mobile / recintos | `utils/enclosureAnimals.ts`, `components/map/EnclosureDetailModal.tsx`, `repositories/mappers.ts` | Sin ejemplares inventados; curiosidad desde `fun_fact`. |
+| Mobile / recintos | `utils/enclosureAnimals.ts`, `components/map/EnclosureDetailModal.tsx`, `repositories/mappers.ts`, `repositories/apiMapRepository.ts` | Mostrar los campos disponibles, leer la curiosidad de `fun_fact` y dejar servicios fijos como respaldo de producción si falla el mapa sin caché. |
 | Mobile / tests | `apps/mobile/__tests__/hardening/**`, ajustes en `mappers.coverage.test.ts` y `enclosureDetailModal.test.tsx` | Un test por CA-xx. |
 
 ## Contrato y datos

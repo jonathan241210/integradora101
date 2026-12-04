@@ -9,16 +9,19 @@ interface CacheEnvelope<T> {
   data: T;
   cachedAt: number;
   ttlMs: number;
+  revision?: number;
 }
 
 interface VisitorCatalog {
   ids: string[];
   images: Partial<Record<string, string>>;
+  funFacts?: Partial<Record<string, string>>;
 }
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 const CACHE_KEY_ALL = '@arca:cache:species_list_v2';
 const LEGACY_CACHE_KEY_ALL = '@arca:cache:species_list';
+const CACHE_REVISION = 2;
 const CACHE_KEY_VISIBLE = '@arca:cache:visitor_catalog';
 const LEGACY_CACHE_KEY_VISIBLE = '@arca:cache:visitor_species_ids';
 const CACHE_KEY_PREFIX = '@arca:cache:species:';
@@ -65,16 +68,19 @@ export function visitorSpeciesIds(publishedBody: unknown, enclosuresBody: unknow
 function mapVisitorCatalog(body: unknown, enclosuresBody: unknown, apiBaseUrl: string): VisitorCatalog {
   const visible = visitorSpeciesIds(body, enclosuresBody);
   const images: VisitorCatalog['images'] = {};
+  const funFacts: NonNullable<VisitorCatalog['funFacts']> = {};
   for (const row of rowsOf(body)) {
     if (!row || typeof row !== 'object') continue;
-    const record = row as { id?: unknown; image_url?: unknown };
+    const record = row as { id?: unknown; image_url?: unknown; fun_fact?: unknown };
     const id = String(record.id ?? '');
-    if (visible.has(id) && typeof record.image_url === 'string') {
+    if (!visible.has(id)) continue;
+    if (typeof record.image_url === 'string') {
       const image = resolveUsableImageUrl(record.image_url, null, apiBaseUrl);
       if (image) images[id] = image;
     }
+    if (typeof record.fun_fact === 'string' && record.fun_fact.trim()) funFacts[id] = record.fun_fact.trim();
   }
-  return { ids: [...visible], images };
+  return { ids: [...visible], images, funFacts };
 }
 
 export class ApiAnimalRepository implements AnimalRepository {
@@ -98,47 +104,45 @@ export class ApiAnimalRepository implements AnimalRepository {
    * Obtiene la lista completa de especies/animales con estrategia SWR.
    * Cumple con CA-01 y CA-05.
    */
-  async getAllAnimals(): Promise<Animal[]> {
+  async getAllAnimals(onRevalidated?: (animals: Animal[]) => void): Promise<Animal[]> {
     const cached = await this.readCache<Animal[]>(CACHE_KEY_ALL);
 
-    if (cached && Date.now() - cached.cachedAt < cached.ttlMs) {
+    if (cached?.revision === CACHE_REVISION && Date.now() - cached.cachedAt < cached.ttlMs) {
       return cached.data;
     }
     const previous = cached ?? await this.readCache<Animal[]>(LEGACY_CACHE_KEY_ALL);
     if (previous) {
       // Revalidar la caché anterior en segundo plano incluso si todavía está fresca.
-      this.fetchAndCacheAllAnimals().catch(() => {});
+      void this.refreshAnimals().then(onRevalidated).catch(() => {});
       return previous.data;
     }
 
-    return await this.fetchAndCacheAllAnimals();
+    return await this.refreshAnimals();
   }
 
   /**
    * Obtiene el detalle de una especie por ID con estrategia SWR.
    * Cumple con CA-02 y CA-05.
    */
-  async getAnimalById(id: string): Promise<Animal | null> {
+  async getAnimalById(id: string, onRevalidated?: (animal: Animal | null) => void): Promise<Animal | null> {
     const cacheKey = `${CACHE_KEY_PREFIX}${id}`;
     const cached = await this.readCache<Animal | null>(cacheKey);
 
     if (cached) {
       const isFresh = Date.now() - cached.cachedAt < cached.ttlMs;
-      if (isFresh) {
-        const visible = await this.readCache<VisitorCatalog>(CACHE_KEY_VISIBLE);
-        if (visible && Date.now() - visible.cachedAt < visible.ttlMs) {
-          if (!visible.data.ids.includes(id)) return null;
-          if (cached.data && !cached.data.imageUrl) {
-            return { ...cached.data, imageUrl: visible.data.images[id] };
-          }
-        } else {
-          const legacy = await this.readLegacyVisibleIds();
-          if (legacy && !legacy.includes(id)) return null;
-        }
-        return cached.data;
+      const visible = await this.readCache<VisitorCatalog>(CACHE_KEY_VISIBLE);
+      const current = visible && Date.now() - visible.cachedAt < visible.ttlMs ? visible.data : null;
+      const visibleIds = current?.ids ?? await this.readLegacyVisibleIds();
+      if (visibleIds && !visibleIds.includes(id)) return null;
+      if (!isFresh || cached.revision !== CACHE_REVISION) {
+        void this.fetchAndCacheAnimalById(id, cacheKey).then(onRevalidated).catch(() => {});
       }
-      this.fetchAndCacheAnimalById(id, cacheKey).catch(() => {});
-      return cached.data;
+      if (!cached.data || !current) return cached.data;
+      return {
+        ...cached.data,
+        imageUrl: cached.data.imageUrl ?? current.images[id],
+        funFact: current.funFacts ? current.funFacts[id] : cached.data.funFact,
+      };
     }
 
     return await this.fetchAndCacheAnimalById(id, cacheKey);
@@ -153,24 +157,23 @@ export class ApiAnimalRepository implements AnimalRepository {
   }
 
   async fetchAndCacheAllAnimals(): Promise<Animal[]> {
-    const pending = listFlights.get(CACHE_KEY_ALL);
-    if (pending) return pending;
-    const flight = this.loadAllAnimals().finally(() => {
-      if (listFlights.get(CACHE_KEY_ALL) === flight) listFlights.delete(CACHE_KEY_ALL);
-    });
-    listFlights.set(CACHE_KEY_ALL, flight);
-    return flight;
-  }
-
-  private async loadAllAnimals(): Promise<Animal[]> {
     try {
-      return await this.readVisitorCatalog();
+      return await this.refreshAnimals();
     } catch (error) {
-      const cached = await this.readCache<Animal[]>(CACHE_KEY_ALL)
-        ?? await this.readCache<Animal[]>(LEGACY_CACHE_KEY_ALL);
+      const cached = await this.readCache<Animal[]>(CACHE_KEY_ALL) ?? await this.readCache<Animal[]>(LEGACY_CACHE_KEY_ALL);
       if (cached) return cached.data;
       throw error;
     }
+  }
+
+  refreshAnimals(): Promise<Animal[]> {
+    const pending = listFlights.get(this.apiBaseUrl);
+    if (pending) return pending;
+    const flight = this.readVisitorCatalog().finally(() => {
+      if (listFlights.get(this.apiBaseUrl) === flight) listFlights.delete(this.apiBaseUrl);
+    });
+    listFlights.set(this.apiBaseUrl, flight);
+    return flight;
   }
 
   private async readVisitorCatalog(): Promise<Animal[]> {
@@ -185,7 +188,10 @@ export class ApiAnimalRepository implements AnimalRepository {
     const list = Array.isArray(rawData)
       ? rawData
         .filter((row: ApiSpeciesResponse) => visible.has(String(row.id)))
-        .map((row: ApiSpeciesResponse) => mapSpeciesToAnimalModel(row, this.apiBaseUrl, catalog.images[String(row.id)]))
+        .map((row: ApiSpeciesResponse) => {
+          const id = String(row.id);
+          return mapSpeciesToAnimalModel(row, this.apiBaseUrl, catalog.images[id], catalog.funFacts?.[id]);
+        })
       : [];
     await this.writeCache(CACHE_KEY_ALL, list);
     await this.writeCache(CACHE_KEY_VISIBLE, catalog);
@@ -199,7 +205,7 @@ export class ApiAnimalRepository implements AnimalRepository {
       const speciesId = String(response.data.id);
       const catalog = await this.currentVisitorCatalog();
       if (!catalog.ids.includes(speciesId)) return null;
-      const animal = mapSpeciesToAnimalModel(response.data, this.apiBaseUrl, catalog.images[speciesId]);
+      const animal = mapSpeciesToAnimalModel(response.data, this.apiBaseUrl, catalog.images[speciesId], catalog.funFacts?.[speciesId]);
       await this.writeCache(cacheKey, animal);
       return animal;
     } catch (error: any) {
@@ -214,7 +220,7 @@ export class ApiAnimalRepository implements AnimalRepository {
 
   private async currentVisitorCatalog(): Promise<VisitorCatalog> {
     const cached = await this.readCache<VisitorCatalog>(CACHE_KEY_VISIBLE);
-    if (cached && Date.now() - cached.cachedAt < cached.ttlMs) return cached.data;
+    if (cached?.data.funFacts && Date.now() - cached.cachedAt < cached.ttlMs) return cached.data;
 
     try {
       const [publishedBody, enclosuresBody] = await Promise.all([
@@ -225,6 +231,7 @@ export class ApiAnimalRepository implements AnimalRepository {
       await this.writeCache(CACHE_KEY_VISIBLE, catalog);
       return catalog;
     } catch (error) {
+      if (cached) return cached.data;
       const legacy = await this.readLegacyVisibleIds();
       if (legacy) return { ids: legacy, images: {} };
       throw error;
@@ -252,6 +259,7 @@ export class ApiAnimalRepository implements AnimalRepository {
         data,
         cachedAt: Date.now(),
         ttlMs: this.defaultTtl,
+        revision: CACHE_REVISION,
       };
       await this.storage.setItem(key, JSON.stringify(envelope));
     } catch {

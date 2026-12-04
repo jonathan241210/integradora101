@@ -6,10 +6,8 @@ import { spacing } from '../theme/tokens';
 interface ForgotPasswordScreenProps {
   email: string;
   error: string | null;
-  notice: string | null;
   onEmailChange: (value: string) => void;
   onSubmit: () => void;
-  onContinue: () => void;
   onBackPress: () => void;
   busy?: boolean;
 }
@@ -17,10 +15,8 @@ interface ForgotPasswordScreenProps {
 export function ForgotPasswordScreen({
   email,
   error,
-  notice,
   onEmailChange,
   onSubmit,
-  onContinue,
   onBackPress,
   busy = false,
 }: ForgotPasswordScreenProps) {
@@ -30,7 +26,7 @@ export function ForgotPasswordScreen({
         <BackButton onPress={onBackPress} accessibilityLabel="Volver al inicio de sesión" />
         <AppText variant="title">¿Olvidaste tu contraseña?</AppText>
         <AppText variant="body" color="textMuted">
-          Escribe tu correo. El aviso no indica si la cuenta existe. Después podrás escribir el código y una contraseña nueva.
+          Escribe tu correo para solicitar un código de recuperación.
         </AppText>
         <TextField
           label="Correo electrónico"
@@ -40,9 +36,7 @@ export function ForgotPasswordScreen({
           keyboardType="email-address"
         />
         {error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
-        {notice ? <AppText variant="body" accessibilityLiveRegion="polite">{notice}</AppText> : null}
-        <Button label="Enviar código" onPress={onSubmit} disabled={busy} />
-        {notice ? <Button label="Ya tengo el código" variant="outline" onPress={onContinue} /> : null}
+        <Button label="Enviar código" onPress={onSubmit} disabled={busy} style={styles.action} />
       </View>
     </ScreenContainer>
   );
@@ -50,4 +44,5 @@ export function ForgotPasswordScreen({
 
 const styles = StyleSheet.create({
   page: { padding: spacing.lg, gap: spacing.md },
+  action: { alignSelf: 'flex-start', paddingHorizontal: spacing.lg },
 });

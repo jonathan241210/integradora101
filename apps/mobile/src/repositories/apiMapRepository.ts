@@ -1,4 +1,4 @@
-import { resolveApiBaseUrl } from '../config/runtime';
+import { isMockDataEnabled, resolveApiBaseUrl } from '../config/runtime';
 import { createHttpClient, type HttpClient } from '@arca/api-client';
 import { MapPlace, MapSection, PathNode, ZooPlace } from '../models';
 import { MapRepository } from './index';
@@ -26,6 +26,7 @@ export const CACHE_KEY_PATH_NODES = '@arca:path_nodes_cache';
 const placeFlights = new Map<string, Promise<MapPlace[]>>();
 const zooPlaceFlights = new Map<string, Promise<ZooPlace[]>>();
 const pathNodeFlights = new Map<string, Promise<PathNode[]>>();
+const servicePlaces = MOCK_MAP_PLACES.filter((place) => place.kind !== 'animal');
 
 export class ApiMapRepository implements MapRepository {
   private readonly httpClient: HttpClient;
@@ -48,24 +49,24 @@ export class ApiMapRepository implements MapRepository {
    * Obtiene la lista de lugares del mapa (recintos y servicios) con estrategia SWR y caché offline.
    * Cumple con CA-21, CA-22 y CA-23.
    */
-  async getPlaces(): Promise<MapPlace[]> {
+  async getPlaces(onRevalidated?: (places: MapPlace[]) => void): Promise<MapPlace[]> {
     const cached = await this.readCache<MapPlace[]>(CACHE_KEY_MAP_PLACES);
 
     if (cached) {
       const isFresh = Date.now() - cached.cachedAt < cached.ttlMs;
-      if (isFresh) {
+      const hasLegacyAnimals = cached.data.some((place) => place.animals?.some((animal) => animal.canReceiveVisits === undefined));
+      if (isFresh && !hasLegacyAnimals) {
         return cached.data;
       }
       // Datos obsoletos: revalidar en segundo plano sin bloquear
-      this.revalidatePlaces().catch(() => {});
+      void this.fetchAndCachePlaces().then(onRevalidated).catch(() => {});
       return cached.data;
     }
 
     try {
       return await this.fetchAndCachePlaces();
     } catch {
-      // CA-23: En desconexión total sin caché previa, degradar graciosamente al fixture
-      return MOCK_MAP_PLACES;
+      return isMockDataEnabled() ? MOCK_MAP_PLACES : servicePlaces;
     }
   }
 
@@ -81,7 +82,7 @@ export class ApiMapRepository implements MapRepository {
     if (cached) {
       const isFresh = Date.now() - cached.cachedAt < cached.ttlMs;
       if (isFresh) return cached.data;
-      this.revalidateZooPlaces().catch(() => {});
+      void this.fetchAndCacheZooPlaces().catch(() => undefined);
       return cached.data;
     }
     try {
@@ -96,7 +97,7 @@ export class ApiMapRepository implements MapRepository {
     if (cached) {
       const isFresh = Date.now() - cached.cachedAt < cached.ttlMs;
       if (isFresh) return cached.data;
-      this.revalidatePathNodes().catch(() => {});
+      void this.fetchAndCachePathNodes().catch(() => undefined);
       return cached.data;
     }
     try {
@@ -126,10 +127,6 @@ export class ApiMapRepository implements MapRepository {
     return mapped;
   }
 
-  private async revalidateZooPlaces(): Promise<void> {
-    try { await this.fetchAndCacheZooPlaces(); } catch {}
-  }
-
   private async fetchAndCachePathNodes(): Promise<PathNode[]> {
     const pending = pathNodeFlights.get(CACHE_KEY_PATH_NODES);
     if (pending) return pending;
@@ -150,10 +147,6 @@ export class ApiMapRepository implements MapRepository {
     return mapped;
   }
 
-  private async revalidatePathNodes(): Promise<void> {
-    try { await this.fetchAndCachePathNodes(); } catch {}
-  }
-
   async fetchAndCachePlaces(): Promise<MapPlace[]> {
     const pending = placeFlights.get(CACHE_KEY_MAP_PLACES);
     if (pending) return pending;
@@ -172,20 +165,10 @@ export class ApiMapRepository implements MapRepository {
 
     const enclosurePlaces = enclosures.map(mapEnclosureToMapPlace);
 
-    // Conservar los puntos de servicio y accesos (baños, comida, entrada)
-    const servicePlaces = MOCK_MAP_PLACES.filter((p) => p.kind !== 'animal');
     const allPlaces = [...enclosurePlaces, ...servicePlaces];
 
     await this.writeCache(CACHE_KEY_MAP_PLACES, allPlaces);
     return allPlaces;
-  }
-
-  private async revalidatePlaces(): Promise<void> {
-    try {
-      await this.fetchAndCachePlaces();
-    } catch (e) {
-      // Falla silenciosa en revalidación background para no interrumpir al usuario
-    }
   }
 
   private async readCache<T>(key: string): Promise<CacheEnvelope<T> | null> {

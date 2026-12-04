@@ -1,8 +1,16 @@
 import { useMemo } from 'react';
 import { FOOD_SERVICE_MAP_ANCHOR, FOOD_SERVICE_MAP_ID, SVG_HEIGHT, SVG_WIDTH } from '../constants/zoo';
-import type { MapPlace, ZooPlace } from '../models';
+import type { MapFilter, MapPlace, ZooPlace } from '../models';
 
 const visitorServiceTypes = new Set(['servicios', 'restroom', 'food', 'ticketing']);
+
+function isEntrance(name: string): boolean {
+  return /^(entrada|boletaje)\b/i.test(name.trim());
+}
+
+function isRestroom(name: string): boolean {
+  return /^baños\b/i.test(name.trim());
+}
 
 export function withCanonicalFoodAnchor(place: MapPlace): MapPlace {
   if (place.id !== FOOD_SERVICE_MAP_ID) return place;
@@ -20,7 +28,8 @@ export function toZooPlaceMarker(place: ZooPlace): MapPlace | null {
     id: `zoo-place-${place.id}`,
     name: place.name,
     kind: 'zoo_place',
-    isVisitorService: visitorServiceTypes.has(place.placeType) || place.svgId === FOOD_SERVICE_MAP_ANCHOR.svgId,
+    isVisitorService: visitorServiceTypes.has(place.placeType) || place.svgId === FOOD_SERVICE_MAP_ANCHOR.svgId
+      || isEntrance(place.name) || isRestroom(place.name),
     sectionId: place.svgId ?? `zoo-place-${place.id}`,
     description: place.description || place.placeType,
     mapX: place.mapX,
@@ -50,16 +59,35 @@ function getMarkerHitWidths(places: MapPlace[]) {
   return widths;
 }
 
-export function useMapMarkers(filteredPlaces: MapPlace[], zooPlaces: ZooPlace[]) {
-  return useMemo(() => {
+export function mapPlaceMatchesFilter(place: MapPlace, filter: MapFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'animal') return place.kind === 'animal';
+  return place.kind === 'service' || place.kind === 'entrance' || place.isVisitorService === true;
+}
+
+export function useMapMarkers(places: MapPlace[], zooPlaces: ZooPlace[], filter: MapFilter) {
+  const markers = useMemo(() => {
     const zooPlaceMarkers = zooPlaces.map(toZooPlaceMarker).filter((place) => place !== null);
     const hasFoodMarker = zooPlaceMarkers.some((place) => place.svgId === FOOD_SERVICE_MAP_ANCHOR.svgId);
-    const visiblePlaces = filteredPlaces.filter((place) => {
+    const alternatives = zooPlaces.filter((place) => place.isVisible && hasMapCoordinates(place));
+    const hasRestrooms = alternatives.some((place) => place.placeType === 'restroom' || isRestroom(place.name));
+    const hasEntrance = alternatives.some((place) => place.placeType === 'ticketing' || isEntrance(place.name));
+    const visiblePlaces = places.filter((place) => {
+      if (!place.visible) return false;
       if (place.id === FOOD_SERVICE_MAP_ID) return !hasFoodMarker;
-      return zooPlaces.length === 0 || (place.id !== 'restrooms' && place.id !== 'main-entrance');
+      if (place.id === 'restrooms') return !hasRestrooms;
+      if (place.id === 'main-entrance') return !hasEntrance;
+      return true;
     }).map(withCanonicalFoodAnchor);
 
-    const allMapPins = [...visiblePlaces, ...zooPlaceMarkers];
-    return { allMapPins, hitWidths: getMarkerHitWidths(allMapPins) };
-  }, [filteredPlaces, zooPlaces]);
+    const all = [...visiblePlaces, ...zooPlaceMarkers];
+    const animal = all.filter((place) => mapPlaceMatchesFilter(place, 'animal'));
+    const service = all.filter((place) => mapPlaceMatchesFilter(place, 'service'));
+    return {
+      all: { allMapPins: all, hitWidths: getMarkerHitWidths(all) },
+      animal: { allMapPins: animal, hitWidths: getMarkerHitWidths(animal) },
+      service: { allMapPins: service, hitWidths: getMarkerHitWidths(service) },
+    };
+  }, [places, zooPlaces]);
+  return markers[filter];
 }

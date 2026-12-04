@@ -8,6 +8,10 @@
 - Aprobación funcional: Aprobada
 - Equivalencia en el documento de decisiones previas: 004b
 
+> [Mobile-019](019-visitor-presentation-fixes.md) sincroniza los conteos con el catálogo compartido y conserva los resultados confirmados cuando falla la lectura posterior al escaneo.
+
+En CA-07, cada «Ver {nombre}» usa el ancho de su fila y permite que un nombre largo ocupe varias líneas. Si la respuesta incluye una especie sin identificador o nombre usable, se conservan los botones de las demás especies.
+
 ## Problema y contexto
 
 Con la cuenta del visitante (spec `mobile-004`, API en `api-004`) y el progreso en servidor (`api-005`), la app debe mostrar puntos, nivel, rango, colección por especie, logros y misiones reales, y soportar escaneos sin señal mediante una cola local que se sincroniza después. La colección pasa a ser por **especie**: el QR del recinto descubre las especies de sus animales en exhibición. Se eliminan los mocks de tabla de líderes y de recompensas, porque no habrá líderes ni premios.
@@ -81,7 +85,7 @@ La cola local guarda solo `code`, `scanned_at` y `client_scan_id` (datos no sens
 - **Riesgos:** escaneos tardíos rechazados por antigüedad; consistencia de la cola ante cierres abruptos de la app.
 - **Decisiones:**
   - Se optó por los puntos y umbrales de `api-005` (100 por especie y los cinco niveles de CA-10), porque son el contrato del servidor.
-  - Al borrar la cuenta, la app vacía la cola local, como ya dice `mobile-004` CA-10.
+  - Al cerrar sesión o borrar la cuenta, la app vacía la cola local para que la siguiente cuenta no envíe los códigos pendientes.
 
 ## Revisión
 

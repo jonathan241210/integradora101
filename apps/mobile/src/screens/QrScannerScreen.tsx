@@ -3,6 +3,72 @@ import { ActivityIndicator, Keyboard, Linking, StyleSheet, TextInput, TouchableO
 import { CameraView } from 'expo-camera';
 import { AppText, BackButton, Button, Icon, ScreenContainer } from '../components/ui';
 import { colors, radius, spacing } from '../theme/tokens';
+import { useCameraScreenActive } from '../hooks/useCameraScreenActive';
+
+const CAMERA_START_TIMEOUT_MS = 6_000;
+const QR_SCANNER_SETTINGS = { barcodeTypes: ['qr' as const] };
+
+function QrCameraPreview({ busy, onBarcodeScanned, onRestart }: {
+  busy: boolean;
+  onBarcodeScanned: (result: { data: string }) => void;
+  onRestart: () => void;
+}) {
+  const [status, setStatus] = useState<'starting' | 'ready' | 'error'>('starting');
+
+  useEffect(() => {
+    if (status !== 'starting') return;
+    const timer = setTimeout(() => setStatus('error'), CAMERA_START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  return (
+    <>
+      <View style={styles.frame} accessibilityLabel="Vista de cámara para escanear QR">
+        {status !== 'error' ? (
+          <>
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              barcodeScannerSettings={QR_SCANNER_SETTINGS}
+              onCameraReady={() => setStatus('ready')}
+              onMountError={() => setStatus('error')}
+              onBarcodeScanned={busy ? undefined : onBarcodeScanned}
+            />
+            <View pointerEvents="none" style={styles.scanLine} />
+          </>
+        ) : null}
+        {status !== 'ready' ? (
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cameraStatus]}>
+            {status === 'starting' ? <ActivityIndicator color={colors.primary} /> : null}
+            <AppText variant="small" center accessibilityLiveRegion="polite">
+              {status === 'starting' ? 'Iniciando cámara…' : 'No se pudo abrir la cámara.'}
+            </AppText>
+          </View>
+        ) : null}
+        {status === 'ready' ? (
+          <TouchableOpacity
+            style={styles.cameraRestart}
+            accessibilityRole="button"
+            accessibilityLabel="Reiniciar cámara"
+            disabled={busy}
+            onPress={onRestart}
+          >
+            <Icon name="refresh" size={22} color={colors.primary} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+      {status === 'error' ? (
+        <Button
+          label="Reintentar cámara"
+          variant="soft"
+          style={styles.cameraAction}
+          onPress={onRestart}
+          disabled={busy}
+        />
+      ) : null}
+    </>
+  );
+}
 
 interface QrScannerScreenProps {
   cameraGranted: boolean;
@@ -32,6 +98,8 @@ export function QrScannerScreen({
   onBackPress,
 }: QrScannerScreenProps) {
   const [manualMode, setManualMode] = useState(false);
+  const [cameraAttempt, setCameraAttempt] = useState(0);
+  const cameraActive = useCameraScreenActive();
 
   useEffect(() => {
     if (busy) Keyboard.dismiss();
@@ -75,15 +143,14 @@ export function QrScannerScreen({
       ) : null}
 
       {cameraGranted && !manualMode ? (
-        <View style={styles.frame} accessibilityLabel="Vista de cámara para escanear QR">
-          <CameraView
-            style={StyleSheet.absoluteFill}
-            facing="back"
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={busy ? undefined : onBarcodeScanned}
+        cameraActive ? (
+          <QrCameraPreview
+            key={cameraAttempt}
+            busy={busy}
+            onBarcodeScanned={onBarcodeScanned}
+            onRestart={() => setCameraAttempt((attempt) => attempt + 1)}
           />
-          <View style={styles.scanLine} />
-        </View>
+        ) : <View style={styles.framePlaceholder} />
       ) : !needsPermissionPrompt ? (
         <View style={styles.framePlaceholder}>
           <Icon name="qr-code" size={84} color={colors.accent} />
@@ -115,6 +182,7 @@ export function QrScannerScreen({
             <Button
               label="Abrir ajustes"
               variant="soft"
+              compact
               onPress={() => void Linking.openSettings()}
               disabled={busy}
             />
@@ -132,6 +200,7 @@ export function QrScannerScreen({
           />
           <Button
             label="Registrar código"
+            compact
             onPress={() => {
               Keyboard.dismiss();
               void onManualSubmit();
@@ -176,9 +245,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'stretch',
+    alignSelf: 'center',
   },
   modeButton: { borderColor: colors.textOnPrimary, backgroundColor: 'transparent', alignSelf: 'center' },
+  cameraAction: { alignSelf: 'center' },
+  cameraRestart: {
+    position: 'absolute',
+    right: spacing.sm,
+    bottom: spacing.sm,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  cameraStatus: {
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+  },
   frame: {
     width: '100%',
     maxWidth: 320,

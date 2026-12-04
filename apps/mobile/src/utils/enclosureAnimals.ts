@@ -21,21 +21,14 @@ export interface EnclosureAnimalDetail {
   scientificName?: string;
   sex: 'Macho' | 'Hembra' | string;
   age: string;
-  origin: string;
-  longevity: string;
-  diet: string;
-  reproduction: string;
-  veterinaryStatus: string;
+  origin?: string;
+  longevity?: string;
+  diet?: string;
+  reproduction?: string;
+  veterinaryStatus?: string;
   funFact?: string;
   iconEmoji: string;
 }
-
-const CATEGORY_LABELS: Record<string, string> = {
-  mammals: 'Mamífero',
-  birds: 'Ave',
-  reptiles: 'Reptil',
-  aquatic: 'Fauna Acuática',
-};
 
 const EMOJI_MAP: Record<string, string> = {
   juan: '🐯',
@@ -253,9 +246,7 @@ export function getEnclosureAnimalsList(
   // 1. PRIORIDAD MÁXIMA: Animales reales traídos desde la Base de Datos / API
   if (place.animals && place.animals.length > 0) {
     return place.animals.map((item, index) => {
-      const emoji = EMOJI_MAP[place.id.toLowerCase()] ??
-        getEmojiForSpecies(item.speciesName || item.name) ??
-        '🐾';
+      const emoji = EMOJI_MAP[place.id.toLowerCase()] ?? getEmojiForSpecies(item.speciesName || item.name);
 
       return {
         id: item.id || `${place.id}-animal-${index}`,
@@ -264,12 +255,12 @@ export function getEnclosureAnimalsList(
         scientificName: item.scientificName,
         sex: normalizeSex(item.sex),
         age: item.age?.trim() ? item.age : 'Edad no registrada',
-        origin: item.origin || 'Zoológico Municipal Nicolás Bravo',
-        longevity: item.longevity || 'N/A',
-        diet: item.diet || 'Alimentación especializada balanceada',
-        reproduction: item.reproduction || 'Bajo monitoreo reproductivo',
-        veterinaryStatus: item.veterinaryStatus || 'Control veterinario regular al día',
-        funFact: item.funFact || place.description,
+        origin: item.origin?.trim(),
+        longevity: item.longevity?.trim(),
+        diet: item.diet?.trim(),
+        reproduction: item.reproduction?.trim(),
+        veterinaryStatus: item.veterinaryStatus?.trim(),
+        funFact: item.funFact?.trim(),
         iconEmoji: emoji,
       };
     });

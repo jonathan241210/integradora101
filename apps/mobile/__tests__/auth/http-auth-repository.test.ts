@@ -19,6 +19,44 @@ function jsonResponse(status: number, body?: unknown) {
 }
 
 describe('Repositorio HTTP de la cuenta', () => {
+  it('conserva el error de cada campo del registro y descarta valores inválidos', async () => {
+    const storage = createMemoryTokenStorage();
+    const fetchImpl = jest.fn(async () => jsonResponse(422, {
+      message: 'Revisa los campos.',
+      errors: {
+        password: [null, 'La contraseña requiere letras y números.'],
+        email: ['El correo ya está en uso.'],
+        avatar_code: [],
+        nickname: 5,
+      },
+    }));
+    const repository = createHttpAuthRepository({
+      baseUrl: 'https://api.pruebas.invalid',
+      storage,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const result = await repository.register({
+      email: profile.email,
+      firstName: profile.first_name,
+      nickname: profile.nickname,
+      avatarCode: profile.avatar_code,
+      password: 'letras123',
+      isAdult: true,
+      privacyNoticeVersion: '2026-10',
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      status: 422,
+      fieldErrors: {
+        password: 'La contraseña requiere letras y números.',
+        email: 'El correo ya está en uso.',
+      },
+    });
+    expect(result).not.toHaveProperty('fieldErrors.avatar_code');
+    expect(result).not.toHaveProperty('fieldErrors.nickname');
+    expect(await storage.read()).toBeNull();
+  });
+
   it('test-ca-04-http-login-stores-tokens: CA-04 envía el dispositivo y traduce la red', async () => {
     const storage = createMemoryTokenStorage();
     let loginBody: Record<string, unknown> | null = null;
@@ -76,6 +114,18 @@ describe('Repositorio HTTP de la cuenta', () => {
       expect(result.message).toBe('No pudimos completar la acción. Intenta de nuevo.');
       expect(result.message).not.toMatch(/SQLSTATE/);
     }
+  });
+
+  it('muestra un error visible cuando la API rechaza el formulario con un mensaje vacío', async () => {
+    const fetchImpl = jest.fn(async () => jsonResponse(422, { message: '   ' }));
+    const repository = createHttpAuthRepository({
+      baseUrl: 'https://api.pruebas.invalid',
+      storage: createMemoryTokenStorage(),
+      fetchImpl,
+    });
+    expect(await repository.login('ana@ejemplo.com', 'secreta12')).toMatchObject({
+      ok: false, message: 'No pudimos completar la acción. Intenta de nuevo.',
+    });
   });
 
   it('test-ca-08-http-profile-and-notice: CA-08 traduce perfil y aviso', async () => {

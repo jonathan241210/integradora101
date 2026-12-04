@@ -23,7 +23,7 @@ export function DeleteAccountScreen({ password, error, onPasswordChange, onSubmi
         </View>
         <TextField label="Contraseña" value={password} onChangeText={onPasswordChange} secureTextEntry />
         {error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
-        <Button label="Borrar mi cuenta" variant="danger" onPress={onSubmit} disabled={busy} />
+        <Button label="Borrar mi cuenta" variant="danger" compact onPress={onSubmit} disabled={busy} />
       </View>
     </ScreenContainer>
   );

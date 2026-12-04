@@ -1,36 +1,32 @@
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ScreenContainer, TitledLoading, VisitorDataGate } from '../../components/ui';
 import { CollectionScreen } from '../../screens/CollectionScreen';
-import { Animal } from '../../models';
-import { useAnimalViewModel } from '../../viewmodels/useAnimalViewModel';
+import { refreshAnimalCatalog, useAnimalCatalog } from '../../viewmodels/useAnimalViewModel';
 import { useUserViewModel } from '../../viewmodels/useUserViewModel';
 import { useVisitorProgress, mergeDiscoveredSpecies, countsFromCollection } from '../../viewmodels/useVisitorProgress';
 import { useNetworkStatus } from '../../viewmodels/useNetworkStatus';
 
 export default function CollectionRoute() {
   const router = useRouter();
-  const { getAnimals } = useAnimalViewModel();
   const { user, error, status, refresh } = useUserViewModel();
   const progress = useVisitorProgress();
   const { isOffline } = useNetworkStatus();
-  const [animals, setAnimals] = useState<Animal[]>([]);
-  const [catalogReady, setCatalogReady] = useState(false);
+  const animals = useAnimalCatalog();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const refreshInProgress = useRef(false);
 
-  useEffect(() => {
-    let isActive = true;
-    getAnimals()
-      .then((allAnimals) => {
-        if (isActive) setAnimals(allAnimals);
-      })
-      .catch((error: unknown) => console.error('Error loading collection:', error))
-      .finally(() => {
-        if (isActive) setCatalogReady(true);
-      });
-    return () => {
-      isActive = false;
-    };
-  }, [getAnimals]);
+  const refreshCollection = async () => {
+    if (refreshInProgress.current) return;
+    refreshInProgress.current = true;
+    setRefreshing(true);
+    setRefreshError(null);
+    const [catalogResult] = await Promise.allSettled([refreshAnimalCatalog(), progress.refresh()]);
+    if (catalogResult.status === 'rejected') setRefreshError('No se pudo actualizar el catálogo.');
+    refreshInProgress.current = false;
+    setRefreshing(false);
+  };
 
   if (status === 'guest' || status === 'error') {
     return (
@@ -55,7 +51,7 @@ export default function CollectionRoute() {
   }
 
   const live = progress.snapshot;
-  const shownAnimals = mergeDiscoveredSpecies(animals, live);
+  const shownAnimals = mergeDiscoveredSpecies(animals ?? [], live);
   const catalogProgress = {
     discovered: shownAnimals.filter((animal) => animal.isDiscovered).length,
     total: shownAnimals.length,
@@ -64,11 +60,14 @@ export default function CollectionRoute() {
   return (
     <CollectionScreen
       animals={shownAnimals}
-      progress={catalogReady
+      progress={animals !== null
         ? catalogProgress
         : (countsFromCollection(live)
           ?? { discovered: user?.discoveredCount ?? 0, total: user?.totalAnimals ?? 0 })}
       isOffline={isOffline}
+      refreshing={refreshing}
+      refreshError={refreshError ?? (animals ? progress.error : 'El catálogo aún no está disponible.')}
+      onRefresh={() => { void refreshCollection(); }}
       onAnimalPress={(id) => router.push({ pathname: '/animal/[id]', params: { id } })}
     />
   );

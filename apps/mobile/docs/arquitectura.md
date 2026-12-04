@@ -92,6 +92,10 @@ Cuando hay datos en caché válidos se retornan inmediatamente; si la red falla 
 Las pantallas manejan 5 estados de presentación: carga (`loading`), éxito (`success`), error con reintento accesible (`error`), datos vacíos (`empty`) y modo sin conexión (`offline`).
 La autoridad de datos de negocio reside en el servidor/API Laravel.
 
+La [corrección mobile-019](../specs/019-visitor-presentation-fixes.md) comparte el catálogo visible entre Inicio, Colección y Perfil. Deslizar hacia abajo en Colección vuelve a consultar el catálogo y el progreso. Las fotos de especie y la ficha reutilizan las fuentes públicas, incluida la foto de ejemplar servida desde `/storage/animals/{id}/`. Inicio muestra hasta tres eventos vigentes en orden descendente de ID como aproximación al alta más reciente.
+
+La cámara de Escanear y Descubrir se libera al salir de la pantalla, poner la app en segundo plano o pasar al código manual. Si la vista previa falla o no confirma su inicio, la pantalla ofrece reintentar o escribir el código. El mapa mantiene el plano canónico por debajo de los marcadores que cambian con cada filtro.
+
 Los recorridos de exploración que aún no tienen sesión siguen en fixtures de `src/mocks/`. Con sesión, el progreso, la colección por especie, los logros y las misiones salen de `api-005`. Esas pantallas comparten una sola lectura: no la repiten al guardar el perfil ni al abrir Ajustes si la sesión ya está activa, y la descartan al cerrar sesión. El perfil de la cuenta (`GET /me`) también se guarda una sola vez en la sesión: perfil, ajustes y edición leen esa copia, y un `PATCH` la actualiza sin otra lectura. La cola de escaneos vive en AsyncStorage. La cámara sigue en la spec 006. Las pestañas no acumulan historial entre sí; una ruta secundaria vuelve a la pantalla que la abrió.
 
 ## 11. Seguridad y privacidad

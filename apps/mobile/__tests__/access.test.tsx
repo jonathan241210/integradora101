@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, Text, TextInput } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import LoginRoute from '../src/app/(auth)/login';
 import RegisterRoute from '../src/app/(auth)/register';
@@ -15,7 +15,7 @@ import { authRepository } from '../src/repositories/mockAuthRepository';
 import { visitorAccessRepository } from '../src/repositories/visitorAccessRepository';
 import { accountSession } from '../src/session/accountSession';
 import { tokenStorage } from '../src/services/tokenStorage';
-import { nextGateRoute, validateForgotPassword, validateLogin, validateRegister, validateResetPassword } from '../src/viewmodels/authForm';
+import { nextGateRoute, registrationIssue, validateForgotPassword, validateLogin, validateRegister, validateRegistrationStep, validateResetPassword } from '../src/viewmodels/authForm';
 import {
   useForgotPasswordFormViewModel,
   useLoginFormViewModel,
@@ -54,6 +54,29 @@ describe('Acceso visual del visitante', () => {
     expect(nextGateRoute('bootstrapping', false)).toBeNull();
   });
 
+  it('abre todas las acciones de Ajustes y mantiene Cerrar sesión como un botón compacto', async () => {
+    await accountSession.login('correo@ejemplo.com', 'secreta');
+    const screen = await render(<SettingsRoute />);
+    for (const [label, route] of [
+      ['Cuenta de Ana', '/account-settings'],
+      ['Privacidad', '/privacy'],
+      ['Ayuda y soporte', '/help'],
+      ['Acerca de ARCA-NB v1.0.0', '/about'],
+    ]) {
+      await fireEvent.press(screen.getByRole('button', { name: label }));
+      expect(mockPush).toHaveBeenLastCalledWith(route);
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver al perfil' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    await fireEvent(screen.getByLabelText('Cámara'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Ubicación'), 'valueChange', true);
+    const logout = screen.getByRole('button', { name: 'Cerrar sesión' });
+    expect(StyleSheet.flatten(logout.props.style)).toMatchObject({ minHeight: 48, alignSelf: 'flex-start' });
+    await fireEvent.press(logout);
+    expect(mockReplace).toHaveBeenCalledWith('/login');
+    expect(accountSession.getStatus()).toBe('guest');
+  });
+
   it('test-ca-11: iniciar sesión, invitado, registro y contraseña olvidada navegan sin guardar credenciales', async () => {
     const login = await render(<LoginRoute />);
     expect(login.queryByText('Login')).toBeNull();
@@ -83,14 +106,14 @@ describe('Acceso visual del visitante', () => {
   it('test-ca-12: el registro pide nombre, apodo y contraseña antes de crear la cuenta', async () => {
     const register = await render(<RegisterRoute />);
     await fireEvent.press(register.getByRole('button', { name: 'Siguiente' }));
-    expect(register.getByText('Completa nombre, apodo y correo.')).toBeTruthy();
+    expect(register.getByText('Escribe tu nombre.')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
 
     await fireEvent.changeText(register.getByLabelText('Nombre'), 'María');
     await fireEvent.changeText(register.getByLabelText('Apodo'), 'Mari');
     await fireEvent.changeText(register.getByLabelText('Correo electrónico'), 'nueva@correo.com');
     await fireEvent.press(register.getByRole('button', { name: 'Siguiente' }));
-    await fireEvent.changeText(register.getByLabelText('Contraseña'), 'secreta');
+    await fireEvent.changeText(register.getByLabelText('Contraseña'), 'secreta1');
     await fireEvent.changeText(register.getByLabelText('Confirmar contraseña'), 'otra');
     await fireEvent.press(register.getByRole('button', { name: 'Siguiente' }));
     expect(register.getByText('La confirmación no coincide con la contraseña.')).toBeTruthy();
@@ -103,13 +126,11 @@ describe('Acceso visual del visitante', () => {
 
     await fireEvent.changeText(forgot.getByLabelText('Correo electrónico'), 'correo@ejemplo.com');
     await fireEvent.press(forgot.getByRole('button', { name: 'Enviar código' }));
-    expect(await forgot.findByText(/Si el correo está registrado, enviamos un código de 6 dígitos/)).toBeTruthy();
-    await fireEvent.press(forgot.getByRole('button', { name: 'Ya tengo el código' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/reset-password', params: { email: 'correo@ejemplo.com' } });
 
     mockParams.email = 'correo@ejemplo.com';
     const reset = await render(<ResetPasswordRoute />);
-    expect(reset.getByText(/Código para correo@ejemplo.com/)).toBeTruthy();
+    expect(reset.getByText(/Si hay una cuenta con correo@ejemplo.com/)).toBeTruthy();
     await fireEvent.changeText(reset.getByLabelText('Código'), '1234');
     await fireEvent.changeText(reset.getByLabelText('Nueva contraseña'), 'nueva');
     await fireEvent.changeText(reset.getByLabelText('Confirmar contraseña'), 'nueva');
@@ -117,6 +138,8 @@ describe('Acceso visual del visitante', () => {
     expect(reset.getByText('Escribe el código de 6 dígitos.')).toBeTruthy();
 
     await fireEvent.changeText(reset.getByLabelText('Código'), authRepository.issuedCode('correo@ejemplo.com', 'recovery') ?? '');
+    await fireEvent.changeText(reset.getByLabelText('Nueva contraseña'), 'nueva123');
+    await fireEvent.changeText(reset.getByLabelText('Confirmar contraseña'), 'nueva123');
     await fireEvent.press(reset.getByRole('button', { name: 'Restablecer contraseña' }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'));
   });
@@ -212,11 +235,29 @@ describe('Acceso visual del visitante', () => {
     expect(validateLogin('a@b.com', 'secreta')).toBeNull();
     expect(validateRegister({ username: 'Ana', email: 'ana', password: 'a', confirmation: 'a' })).toBe('Escribe un correo válido.');
     expect(validateRegister({ username: 'Ana', email: 'ana@correo.com', password: 'a', confirmation: 'a' })).toBeNull();
+    expect(validateRegister({ username: 'Ana', email: 'ana@correo.com', password: 'a', confirmation: 'b' })).toMatch(/no coincide/);
+    expect(validateRegister({ username: ' ', email: 'ana@correo.com', password: 'a', confirmation: 'a' })).toMatch(/Completa/);
     expect(validateForgotPassword('ana')).toBe('Escribe un correo válido.');
     expect(validateForgotPassword('ana@correo.com')).toBeNull();
     expect(validateResetPassword({ code: '123456', password: 'a', confirmation: '' })).toBe('Escribe y confirma la nueva contraseña.');
-    expect(validateResetPassword({ code: '123456', password: 'a', confirmation: 'b' })).toBe('La confirmación no coincide con la contraseña.');
-    expect(validateResetPassword({ code: '123456', password: 'a', confirmation: 'a' })).toBeNull();
+    expect(validateResetPassword({ code: '123456', password: 'letras123', confirmation: 'otra1234' })).toBe('La confirmación no coincide con la contraseña.');
+    expect(validateResetPassword({ code: '123456', password: 'letras123', confirmation: 'letras123' })).toBeNull();
+  });
+
+  it('mobile-019 CA-01 valida los límites de cada paso antes de avanzar', () => {
+    const valid = {
+      firstName: 'Ana', nickname: 'Anita', email: 'ana@ejemplo.test', password: 'ñandú123',
+      confirmation: 'ñandú123', isAdult: true, acceptedPrivacy: true, avatarCode: 'jaguar',
+    };
+    expect(validateRegistrationStep(0, { ...valid, firstName: 'á'.repeat(256) })?.field).toBe('first_name');
+    expect(validateRegistrationStep(0, { ...valid, nickname: '' })?.field).toBe('nickname');
+    expect(validateRegistrationStep(0, { ...valid, nickname: 'á'.repeat(101) })?.field).toBe('nickname');
+    expect(validateRegistrationStep(0, { ...valid, email: `${'a'.repeat(260)}@ejemplo.test` })?.field).toBe('email');
+    expect(validateRegistrationStep(1, { ...valid, isAdult: false })?.field).toBe('is_adult');
+    expect(validateRegistrationStep(1, { ...valid, acceptedPrivacy: false })?.field).toBe('privacy_notice_version');
+    expect(validateRegistrationStep(1, valid)).toBeNull();
+    expect(validateRegistrationStep(2, { ...valid, avatarCode: null })?.field).toBe('avatar_code');
+    expect(registrationIssue('internal', 'Incidencia')).toBeNull();
   });
 
   it('test-ca-08: los viewmodels de acceso conservan la compuerta, los interruptores y el aviso', async () => {
@@ -299,8 +340,8 @@ describe('Acceso visual del visitante', () => {
     await fireEvent.press(view.getByTestId('reset-submit'));
     expect(view.getByText('Escribe el código de 6 dígitos.')).toBeTruthy();
     await fireEvent.changeText(view.getByLabelText('code'), '123456');
-    await fireEvent.changeText(view.getByLabelText('reset-password'), 'nueva');
-    await fireEvent.changeText(view.getByLabelText('reset-confirmation'), 'nueva');
+    await fireEvent.changeText(view.getByLabelText('reset-password'), 'nueva123');
+    await fireEvent.changeText(view.getByLabelText('reset-confirmation'), 'nueva123');
     await fireEvent.press(view.getByTestId('reset-submit'));
     expect(view.getByText('reset-ok')).toBeTruthy();
 

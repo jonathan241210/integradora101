@@ -7,6 +7,7 @@ export const SUCCESS_TEXT =
   'Tu petición se envió. El zoológico la revisará; todavía no está publicada.';
 
 export const OPEN_TEXT = 'Ya tienes una petición abierta.';
+const SUBMISSION_UNAVAILABLE = 'Por ahora no puedes enviar otro momento.';
 
 export const CONFIRM_CORRECTION = '¿Seguro que quieres enviar la corrección?';
 
@@ -57,17 +58,20 @@ export function statusLabel(status: VisitorMemoryStatus): string {
   return STATUS_LABEL[status];
 }
 
-export function formatMemoryDate(iso: string, withTime = false): string {
-  return (withTime ? DATE_TIME : DATE).format(new Date(iso));
+function formatMemoryDate(iso: string, withTime = false): string | null {
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime()) ? (withTime ? DATE_TIME : DATE).format(date) : null;
 }
 
-export function weeklyText(iso: string): string {
-  return `Podrás enviar otro momento a partir del ${formatMemoryDate(iso, true)}.`;
+export function weeklyText(iso: string | null): string {
+  const date = iso ? formatMemoryDate(iso, true) : null;
+  return date ? `Podrás enviar otro momento a partir del ${date}.` : SUBMISSION_UNAVAILABLE;
 }
 
 export function publicationLine(item: Pick<VisitorMemoryDto, 'status' | 'published_until' | 'is_published'>): string | null {
   if (item.status !== 'accepted' || !item.published_until) return null;
   const date = formatMemoryDate(item.published_until);
+  if (!date) return null;
   return item.is_published
     ? `Publicada en «Momentos para recordar» del portal hasta el ${date}.`
     : `La publicación terminó el ${date}. Ya no se muestra en el portal.`;
@@ -88,7 +92,6 @@ export function memoryComposerAccess(input: {
   status: VisitorMemoryStatus | null;
   openRequestId: number | null;
   canSubmit: boolean;
-  nextSubmissionAt: string | null;
 }): MemoryComposerAccess {
   if (input.requestedId != null) {
     if (input.status == null) return 'missing';
@@ -96,7 +99,7 @@ export function memoryComposerAccess(input: {
     return 'view';
   }
   if (input.openRequestId != null) return 'open';
-  if (!input.canSubmit && input.nextSubmissionAt) return 'weekly';
+  if (!input.canSubmit) return 'weekly';
   return 'create';
 }
 
@@ -133,12 +136,13 @@ export function toMemoryDetail(item: VisitorMemoryDto): {
   note: string | null;
 } {
   const opinion = item.opinion?.trim() || null;
+  const sentAt = item.created_at ? formatMemoryDate(item.created_at, true) : null;
   return {
     title: opinion || 'Foto sin opinión',
     opinion,
     status: item.status,
     statusLabel: statusLabel(item.status),
-    sentAt: item.created_at ? `Enviada el ${formatMemoryDate(item.created_at, true)}` : null,
+    sentAt: sentAt ? `Enviada el ${sentAt}` : null,
     note: memoryStatusNote(item),
   };
 }

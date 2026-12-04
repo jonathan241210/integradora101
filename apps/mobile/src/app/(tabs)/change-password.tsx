@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { goBackWithinTabs } from '../../navigation/tabBack';
 import { ChangePasswordScreen } from '../../screens/ChangePasswordScreen';
 import { accountSession } from '../../session/accountSession';
+import { meetsPasswordRequirements, PASSWORD_REQUIREMENTS } from '../../viewmodels/authForm';
 
 export default function ChangePasswordRoute() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function ChangePasswordRoute() {
 
   const submit = async () => {
     if (inFlight.current) return;
+    setNotice(null);
     if (!currentPassword || !password || !confirmation) {
       setError('Escribe la contraseña actual, la nueva y la confirmación.');
       return;
@@ -35,6 +37,11 @@ export default function ChangePasswordRoute() {
       setError('La confirmación no coincide con la contraseña.');
       return;
     }
+    if (!meetsPasswordRequirements(password)) {
+      setError(PASSWORD_REQUIREMENTS);
+      return;
+    }
+    setError(null);
     inFlight.current = true;
     setBusy(true);
     try {

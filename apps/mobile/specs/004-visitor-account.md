@@ -8,6 +8,8 @@
 - Aprobación funcional: Aprobada
 - Equivalencia en el documento de decisiones previas: 004a
 
+> [Mobile-019](019-visitor-presentation-fixes.md) añade validación por paso y apertura directa del formulario de código al completar el envío de recuperación.
+
 ## Problema y contexto
 
 La spec `mobile-002` dejó el prototipo visual de acceso: login, registro, recuperación de contraseña y ajustes, con datos solo en memoria. Esta spec integra sobre esas pantallas la cuenta real del visitante definida en `api-004` (ADR 0011): registro de adulto, verificación por código, inicio de sesión, recuperación de contraseña, edición de perfil, cambio de contraseña, borrado de cuenta y cierre de sesión, guardando los tokens en el almacenamiento seguro del teléfono.

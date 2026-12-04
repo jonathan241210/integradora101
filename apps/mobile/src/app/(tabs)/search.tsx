@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SearchScreen } from '../../screens/SearchScreen';
 import { useAnimalViewModel } from '../../viewmodels/useAnimalViewModel';
+import { mergeDiscoveredSpecies, useVisitorProgress } from '../../viewmodels/useVisitorProgress';
 import { useNetworkStatus } from '../../viewmodels/useNetworkStatus';
 import { Animal } from '../../models';
 
@@ -15,6 +16,7 @@ export default function SearchRoute() {
     destination?: string;
   }>();
   const { getAnimals } = useAnimalViewModel();
+  const { snapshot } = useVisitorProgress();
   const { isOffline } = useNetworkStatus();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category>('all');
@@ -34,7 +36,7 @@ export default function SearchRoute() {
 
   return (
     <SearchScreen
-      animals={animals}
+      animals={mergeDiscoveredSpecies(animals, snapshot)}
       query={query}
       activeFilter={category}
       selectForTour={selectForTour === 'true'}
@@ -56,7 +58,7 @@ export default function SearchRoute() {
       onAnimalPress={(id) => {
         if (selectForTour === 'true') {
           if (returnTo === 'map') {
-            router.replace({ pathname: '/map', params: { focus: id } });
+            router.replace({ pathname: '/map', params: { speciesId: id } });
             return;
           }
           const animal = animals.find((item) => item.id === id);

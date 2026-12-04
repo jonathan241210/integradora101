@@ -45,6 +45,10 @@ flowchart TD
 
 ---
 
+## Campos del detalle de cartelera
+
+La corrección de CA-03 y CA-09 conserva los datos que ya serializan `EventResource` y `PublicNewsDetailResource`. El mapeador del cliente utiliza propiedades opcionales para el fin del evento y las fechas de vigencia de la noticia, de modo que la caché previa sigue siendo legible. Inicio muestra la fecha de inicio del evento y conserva el orden de `mobile-019`. `homeNewsEvents.test.tsx` comprueba rangos, fin sin fecha duplicada y resumen sin cuerpo de noticia.
+
 ## Cambios por área
 
 | Área/app | Archivos o módulos previstos | Propósito |
