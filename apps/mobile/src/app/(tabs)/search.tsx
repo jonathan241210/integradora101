@@ -1,12 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SearchScreen } from '../../screens/SearchScreen';
+import { SearchScreen, type SearchFilter } from '../../screens/SearchScreen';
 import { useAnimalViewModel } from '../../viewmodels/useAnimalViewModel';
 import { mergeDiscoveredSpecies, useVisitorProgress } from '../../viewmodels/useVisitorProgress';
 import { useNetworkStatus } from '../../viewmodels/useNetworkStatus';
-import { Animal } from '../../models';
+import { useSearchPlaces } from '../../viewmodels/useSearchPlaces';
+import type { Animal } from '../../models';
 
-type Category = 'all' | NonNullable<Animal['category']>;
+function matchesQuery(query: string, ...values: Array<string | undefined | null>) {
+  const normalized = query.trim().toLocaleLowerCase();
+  if (!normalized) return true;
+  return values.some((value) => value?.toLocaleLowerCase().includes(normalized));
+}
 
 export default function SearchRoute() {
   const router = useRouter();
@@ -19,30 +24,48 @@ export default function SearchRoute() {
   const { snapshot } = useVisitorProgress();
   const { isOffline } = useNetworkStatus();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<Category>('all');
+  const [filter, setFilter] = useState<SearchFilter>('all');
   const [animals, setAnimals] = useState<Animal[]>([]);
+  const places = useSearchPlaces();
 
   useEffect(() => {
     let isActive = true;
-    getAnimals(query, category)
-      .then((filteredAnimals) => {
-        if (isActive) setAnimals(filteredAnimals);
+    getAnimals()
+      .then((allAnimals) => {
+        if (isActive) setAnimals(allAnimals);
       })
       .catch((error: unknown) => console.error('Error loading animals:', error));
     return () => {
       isActive = false;
     };
-  }, [category, getAnimals, query]);
+  }, [getAnimals]);
+
+  const filteredAnimals = useMemo(() => {
+    if (filter === 'service') return [];
+    return mergeDiscoveredSpecies(animals, snapshot).filter((animal) =>
+      matchesQuery(query, animal.nickname, animal.commonName, animal.scientificName, animal.zone),
+    );
+  }, [animals, filter, query, snapshot]);
+
+  const filteredPlaces = useMemo(() => {
+    if (filter === 'animal') return [];
+    return places.filter((place) => matchesQuery(query, place.name, place.description, place.placeTypeLabel));
+  }, [filter, places, query]);
+
+  const goToMapFocus = (id: string) => {
+    router.replace({ pathname: '/map', params: { focus: id } });
+  };
 
   return (
     <SearchScreen
-      animals={mergeDiscoveredSpecies(animals, snapshot)}
+      animals={filteredAnimals}
+      places={filteredPlaces}
       query={query}
-      activeFilter={category}
+      activeFilter={filter}
       selectForTour={selectForTour === 'true'}
       selectionHint={
         returnTo === 'map'
-          ? 'Selecciona un animal para ubicarlo en el mapa.'
+          ? 'Selecciona un animal o servicio para ubicarlo en el mapa.'
           : undefined
       }
       isOffline={isOffline}
@@ -54,7 +77,7 @@ export default function SearchRoute() {
             : 'Volver a inicio'
       }
       onQueryChange={setQuery}
-      onFilterChange={setCategory}
+      onFilterChange={setFilter}
       onAnimalPress={(id) => {
         if (selectForTour === 'true') {
           if (returnTo === 'map') {
@@ -71,6 +94,13 @@ export default function SearchRoute() {
           return;
         }
         router.push({ pathname: '/animal/[id]', params: { id } });
+      }}
+      onPlacePress={(id) => {
+        if (returnTo === 'map' || selectForTour === 'true') {
+          goToMapFocus(id);
+          return;
+        }
+        goToMapFocus(id);
       }}
       onBackPress={() => {
         if (selectForTour === 'true' && returnTo === 'tour-3d') {

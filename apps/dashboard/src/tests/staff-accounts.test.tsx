@@ -80,6 +80,9 @@ describe("CA-03 administration-sections", () => {
     expect(markup).toContain('for="users-filter-role"');
     expect(markup).toContain('for="users-filter-department"');
     expect(markup).toContain('for="users-filter-status"');
+    expect(markup).toContain('for="users-sort"');
+    expect(markup).toContain("Más recientes");
+    expect(markup).toContain("Nombre (A–Z)");
     expect(markup).toContain("Página 2 de 3");
     expect(markup).toContain("60 en total");
     expect(markup).not.toContain("Prototipo de demostración");
@@ -103,7 +106,7 @@ describe("CA-03 administration-sections", () => {
   it("carga la lista con filtros y página y distingue vacío de listado", async () => {
     const api = createAdminApiMock();
     const h = harness({ ...initialStaffState });
-    const query = { search: " ana ", role: "cashier", department_id: "2", status: "active" as const, page: 2 };
+    const query = { ...initialStaffState.query, search: " ana ", role: "cashier", department_id: "2", status: "active" as const, page: 2 };
 
     await loadStaffAccounts(api, h.dispatch, query);
 
@@ -112,6 +115,7 @@ describe("CA-03 administration-sections", () => {
       role: "cashier",
       department_id: "2",
       status: "active",
+      sort: "newest",
       page: 2,
     });
     expect(h.state.status).toBe("ready");
@@ -151,6 +155,8 @@ describe("CA-03 administration-sections", () => {
 
     h.dispatch({ type: "query-changed", changes: { page: 2 } });
     expect(h.state.query).toMatchObject({ role: "cashier", page: 2 });
+    h.dispatch({ type: "query-changed", changes: { sort: "name" } });
+    expect(h.state.query).toMatchObject({ role: "cashier", sort: "name", page: 1 });
   });
 });
 

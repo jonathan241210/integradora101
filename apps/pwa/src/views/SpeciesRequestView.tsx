@@ -11,8 +11,6 @@ export function SpeciesRequestView() {
   return (
     <section className="page-section">
       <div className="page-intro">
-        <p className="eyebrow">Catálogo público</p>
-        <h2>Solicitar publicación de especie</h2>
         <p>Elige una especie registrada y propón su publicación o su actualización. La Dirección la revisa antes de publicarla.</p>
       </div>
       <div className="segmented" role="group" aria-label="Secciones de solicitudes">

@@ -65,6 +65,7 @@ La vista «Usuarios» pasa de ser una demostración a gestionar cuentas reales d
 ### Usuarios
 
 - **CA-03:** Dada la sección Usuarios, cuando carga, entonces muestra una tabla paginada con nombre, correo, área, rol, estado y último acceso, con búsqueda por texto y filtros por rol, área y estado, y estados de carga, vacío y error con `role="alert"` en español.
+  La tabla muestra «Ordenar por» con «Más recientes» como opción inicial y «Nombre (A–Z)». Al cambiar el orden vuelve a la primera página y conserva la búsqueda y los filtros activos.
 - **CA-04:** Dado el formulario de alta, cuando la persona elige un área, entonces propone el rol sugerido por la API (editable), solo ofrece los roles asignables que devuelve `api-007` (`users/options`; para `admin`, los cinco roles) y muestra los errores 422 junto a cada campo.
 - **CA-05:** Dada una cuenta, cuando se edita, entonces el formulario permite cambiar nombre, apellidos, área y rol; el correo se muestra y no es editable.
 - **CA-06:** Dada una cuenta, cuando se elige desactivar/activar, eliminar, restablecer contraseña o restablecer 2FA, entonces se pide confirmación explícita en un diálogo accesible que nombra la cuenta y el efecto, y solo al confirmar se llama a la API; el restablecimiento de contraseña pide la nueva contraseña (con mostrar/ocultar accesible).

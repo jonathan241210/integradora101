@@ -40,11 +40,12 @@ class ListStaffAccountsAction
             $query->where('is_active', false);
         }
 
-        return $query
-            ->orderBy('last_name')
-            ->orderBy('second_last_name')
-            ->orderBy('first_name')
-            ->orderBy('users.id')
-            ->paginate(min((int) ($filters['per_page'] ?? 25), 100) ?: 25);
+        match ($filters['sort'] ?? null) {
+            'newest' => $query->orderByDesc('created_at')->orderByDesc('users.id'),
+            'name' => $query->orderBy('first_name')->orderBy('last_name')->orderBy('second_last_name')->orderBy('users.id'),
+            default => $query->orderBy('last_name')->orderBy('second_last_name')->orderBy('first_name')->orderBy('users.id'),
+        };
+
+        return $query->paginate(min((int) ($filters['per_page'] ?? 25), 100) ?: 25);
     }
 }

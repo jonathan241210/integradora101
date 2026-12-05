@@ -142,15 +142,13 @@
 
   function loadModelViewer() {
     if (modelViewerLoading) return modelViewerLoading;
-    if (typeof root.ArcaLoadModelViewer === 'function') {
-      modelViewerLoading = Promise.resolve(root.ArcaLoadModelViewer());
-      return modelViewerLoading;
-    }
-    try {
-      modelViewerLoading = Function('return import("../assets/model-viewer.min.js")')();
-    } catch (e) {
-      modelViewerLoading = Promise.reject(e);
-    }
+    modelViewerLoading = Promise.resolve().then(function () {
+      if (typeof root.ArcaLoadModelViewer === 'function') return root.ArcaLoadModelViewer();
+      if (!root.customElements.get('model-viewer')) return import('../assets/model-viewer.min.js');
+    }).catch(function (error) {
+      modelViewerLoading = null;
+      throw error;
+    });
     return modelViewerLoading;
   }
 
@@ -180,54 +178,36 @@
       icon.setAttribute('height', '28');
       btn.appendChild(icon);
       var viewer = null;
-      btn.addEventListener('click', function () {
-        var on = btn.getAttribute('aria-pressed') !== 'true';
+      function showModel(on) {
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         btn.setAttribute('aria-label', (on ? 'Ver foto de ' : 'Ver modelo 3D de ') + species.common_name);
         btn.setAttribute('title', on ? 'Ver foto' : 'Ver modelo 3D');
-        if (on) {
-          if (!viewer) {
-            viewer = root.document.createElement('model-viewer');
-            viewer.setAttribute('class', 'tp-card-model');
-            viewer.setAttribute('src', modelUrl);
-            viewer.setAttribute('alt', 'Modelo 3D de ' + species.common_name);
-            viewer.setAttribute('camera-controls', '');
-            viewer.setAttribute('auto-rotate', '');
-            viewer.setAttribute('shadow-intensity', '1');
-            viewer.setAttribute('exposure', '1.1');
-            viewer.setAttribute('loading', 'lazy');
-            media.appendChild(viewer);
-          }
-          viewer.hidden = false;
-          var img = media.querySelector ? media.querySelector('img:not([alt=""])') : null;
-          // hide photo if present
-          Array.prototype.forEach.call(media.children, function (child) {
-            if (child.tagName === 'IMG' && child.getAttribute('alt') === species.common_name) {
-              child.style = child.style || {};
-              child.style.visibility = 'hidden';
-            }
-          });
-          loadModelViewer().catch(function () {
-            btn.setAttribute('aria-pressed', 'false');
-            btn.setAttribute('aria-label', 'Ver modelo 3D de ' + species.common_name);
-            btn.setAttribute('title', 'Ver modelo 3D');
-            if (viewer) viewer.hidden = true;
-            Array.prototype.forEach.call(media.children, function (child) {
-              if (child.tagName === 'IMG' && child.getAttribute('alt') === species.common_name) {
-                child.style = child.style || {};
-                child.style.visibility = '';
-              }
-            });
-          });
-        } else {
-          if (viewer) viewer.hidden = true;
-          Array.prototype.forEach.call(media.children, function (child) {
-            if (child.tagName === 'IMG' && child.getAttribute('alt') === species.common_name) {
-              child.style = child.style || {};
-              child.style.visibility = '';
-            }
-          });
+        if (viewer) viewer.hidden = !on;
+      }
+      btn.addEventListener('click', function () {
+        if (btn.getAttribute('aria-pressed') === 'true') {
+          showModel(false);
+          return;
         }
+        if (!viewer) {
+          var model = el('model-viewer', 'tp-card-model');
+          model.setAttribute('alt', 'Modelo 3D de ' + species.common_name);
+          model.setAttribute('camera-controls', '');
+          model.setAttribute('auto-rotate', '');
+          model.setAttribute('shadow-intensity', '1');
+          model.setAttribute('exposure', '1.1');
+          model.setAttribute('loading', 'lazy');
+          model.addEventListener('error', function () {
+            showModel(false);
+            media.removeChild(model);
+            viewer = null;
+          });
+          model.setAttribute('src', modelUrl);
+          media.appendChild(model);
+          viewer = model;
+        }
+        showModel(true);
+        loadModelViewer().catch(function () { showModel(false); });
       });
       media.appendChild(btn);
     }

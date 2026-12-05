@@ -57,8 +57,6 @@ export function SyncStatusView({ userScope }: { userScope: string }) {
   return (
     <section className="page-section">
       <div className="page-intro">
-        <p className="eyebrow">Sincronización</p>
-        <h2>Sync</h2>
         <p>Registros pendientes y estado de subida. Al detectar conexión se suben automáticamente: primero animales y después diagnósticos dependientes.</p>
       </div>
 

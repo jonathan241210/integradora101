@@ -50,8 +50,6 @@ export function AnimalsView({
   return (
     <section className="page-section">
       <div className="page-intro">
-        <p className="eyebrow">Directorio</p>
-        <h2>Animales</h2>
         <p>Ejemplares registrados en el sistema.</p>
       </div>
 

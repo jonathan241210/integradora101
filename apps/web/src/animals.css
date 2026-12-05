@@ -87,6 +87,8 @@
   background: var(--surface-subtle);
 }
 
+.tp-card-model[hidden] { display: none; }
+
 @media (max-width: 480px) {
   .animal-filters select,
   #clearFilters,

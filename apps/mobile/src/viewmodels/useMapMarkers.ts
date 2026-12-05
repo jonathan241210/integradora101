@@ -62,7 +62,8 @@ function getMarkerHitWidths(places: MapPlace[]) {
 export function mapPlaceMatchesFilter(place: MapPlace, filter: MapFilter): boolean {
   if (filter === 'all') return true;
   if (filter === 'animal') return place.kind === 'animal';
-  return place.kind === 'service' || place.kind === 'entrance' || place.isVisitorService === true;
+  return place.kind === 'service' || place.kind === 'entrance' || place.kind === 'zoo_place'
+    || place.isVisitorService === true;
 }
 
 export function useMapMarkers(places: MapPlace[], zooPlaces: ZooPlace[], filter: MapFilter) {

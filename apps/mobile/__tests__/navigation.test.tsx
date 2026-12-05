@@ -125,7 +125,7 @@ describe('Navegación visitante', () => {
   it('test-ca-04: Search filtra animales y abre la ficha incluso si no se descubrieron', async () => {
     const view = await render(<SearchRoute />);
     await waitFor(() => expect(view.getByText('Tigre de Bengala')).toBeTruthy());
-    await fireEvent.changeText(view.getByPlaceholderText('Buscar animal...'), 'Elefante');
+    await fireEvent.changeText(view.getByPlaceholderText('Buscar animal o servicio...'), 'Elefante');
     await waitFor(() => expect(view.getByText('Elefante Asiático')).toBeTruthy());
     expect(view.queryByText('Tigre de Bengala')).toBeNull();
 
@@ -145,7 +145,7 @@ describe('Navegación visitante', () => {
   it('test-ca-02: Mapa abre la búsqueda de destino, Colección abre animales descubiertos y Perfil carga sus datos', async () => {
     const map = await render(<MapRoute />);
     await waitFor(() => expect(map.getByTestId('map-marker-juan')).toBeTruthy());
-    await fireEvent.press(map.getByText('Buscar animales'));
+    await fireEvent.press(map.getByRole('button', { name: 'Buscar' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/search', params: { selectForTour: 'true', returnTo: 'map' } });
     await map.unmount();
 

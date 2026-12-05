@@ -102,7 +102,7 @@ Middleware común: `auth:sanctum`, `staff.user`, `administrator.two-factor`.
 
 | Método y ruta | Nombre | CA | Respuesta |
 |---|---|---|---|
-| `GET /users` | `admin.users.index` | 01, 02 | 200 paginado. Query: `search`, `role`, `department_id`, `status` (`active`/`inactive`), `page`, `per_page` (≤ 100, 25 por defecto) |
+| `GET /users` | `admin.users.index` | 01, 02 | 200 paginado. Query: `search`, `role`, `department_id`, `status` (`active`/`inactive`), `sort` (`newest`/`name`), `page`, `per_page` (≤ 100, 25 por defecto). El orden usa las columnas existentes y desempata por ID antes de paginar. |
 | `GET /users/options` | `admin.users.options` | 12 | 200 `{data:{departments:[{id,code,name,suggested_role}], roles:[{name,label}]}}` |
 | `POST /users` | `admin.users.store` | 03, 04, 05 | 201 con la cuenta |
 | `GET /users/{user}` | `admin.users.show` | 02 | 200 o 404 |

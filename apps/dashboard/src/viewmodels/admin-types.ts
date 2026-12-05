@@ -57,6 +57,7 @@ export type {
   StaffAccountDto,
   StaffAssignableRole,
   StaffCreateInput,
+  StaffListQuery,
   StaffOptionsDto,
   StaffUpdateInput,
   TicketReportDto,

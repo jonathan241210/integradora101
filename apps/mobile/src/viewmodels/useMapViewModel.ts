@@ -97,13 +97,13 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
   );
 
   const focusedSectionId = useMemo(() => {
-    const focusedPlace = places.find((place) => place.id === effectiveFocus);
+    const focusedPlace = findMapPlace(effectiveFocus, places, zooPlaces);
     return focusedPlace?.sectionId ?? null;
-  }, [effectiveFocus, places]);
+  }, [effectiveFocus, places, zooPlaces]);
 
   const focusNotFound = Boolean(
     !isLoading && ((focusedSpeciesId && !speciesPlace)
-      || (focusedPlaceId && !places.some((place) => place.id === focusedPlaceId))),
+      || (focusedPlaceId && !findMapPlace(focusedPlaceId, places, zooPlaces))),
   );
 
   const selectPlace = useCallback((id: string) => {
