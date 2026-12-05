@@ -31,7 +31,7 @@ La ruta azul 2D se conserva. `zooPaths.ts` se recalibra manualmente al nuevo vie
 ## Contrato y datos
 
 - **ViewBox canónico:** `0 0 1600 1200`. Constantes únicas: `SVG_WIDTH=1600`, `SVG_HEIGHT=1200`.
-- **Coordenadas:** `map_x/map_y` son normalizados 0..1 sobre el viewBox canónico. Si existen, tienen prioridad. Si no existen y hay GPS, usar `geoTransform` recalibrado. Si no hay datos confiables, no renderizar marcador 2D falso.
+- **Coordenadas:** `map_x/map_y` son normalizados 0..1 sobre el viewBox canónico. Si existen, tienen prioridad. Si no existen y hay GPS, usar `geoTransform` recalibrado. Si no hay datos confiables, no renderizar marcador 2D falso. El perímetro exterior continuo deriva de la capa `contorno`. Se valida tanto al preparar marcadores como al resolver un destino o resultado de búsqueda, incluidas las coordenadas guardadas en caché. Los trazos dobles del muro se usan para dibujar el plano.
 - **Endpoints existentes:** `GET /api/v1/enclosures`, `GET /api/v1/zoo-places`, `GET /api/v1/path-nodes` (ya presentes en API). No se agregan endpoints nuevos salvo necesidad aprobada.
 - **DBR:** DBR-019/DBR-008 cubren columnas `map_x/map_y`. No hay cambio de esquema. Carga/actualización de `map_x/map_y` por seeder/comando controlado, ejecutado por responsable de BD, con evidencia en DBR-019. No SQL manual.
 - **Mapeo `svg_id`↔BD:** artefacto versionado en repo (JSON/CSV) con estado `claro/ambiguo/pendiente`. `svg_id` no se persiste en BD en esta fase.

@@ -144,3 +144,8 @@ Aprobación funcional de la spec: Aprobada. Aprobación técnica de este plan: A
 - CA-14: Jest para recepción y apertura de aviso público, regreso a primer plano, reconexión, preferencia apagada, aviso de momento y error de red. Verificación Android con suscripción activa y APK de pruebas.
 - Constitución I–VI: Expo Notifications, AppState y conectividad existentes, alcance y plan de CA-14 aprobados, consultas en repositorio y control de sesión existente, pruebas de señales y estado, sin cambio de persistencia ni DBR, identificadores en inglés y estados en español.
 - Orden aprobado: desglosar tareas, implementar y probar con el APK y la API de pruebas.
+
+
+## Enmienda · Preferencia inicial de noticias y eventos
+
+Ajustes y la sincronización del teléfono consumen la respuesta de `notification-preferences`. El comportamiento para cuentas nuevas depende de [api-017](../../api/specs/017-visitor-push-notifications.md#enmienda--preferencia-inicial-de-noticias-y-eventos). Verificar en Jest los valores que devuelve la API y en Android el permiso y registro del dispositivo.

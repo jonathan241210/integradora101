@@ -22,7 +22,7 @@ export default function ResetPasswordRoute() {
     try {
       const result = await accountSession.resetPassword(email, form.code, form.password);
       if (!result.ok) {
-        setServerError(result.message);
+        setServerError(result.fieldErrors?.password ?? result.fieldErrors?.code ?? result.message);
         return;
       }
       router.replace('/login');

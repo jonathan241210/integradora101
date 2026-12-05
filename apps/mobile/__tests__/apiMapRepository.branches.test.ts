@@ -1,4 +1,4 @@
-import { ApiMapRepository, CACHE_KEY_MAP_PLACES, CACHE_KEY_PATH_NODES } from '../src/repositories/apiMapRepository';
+import { ApiMapRepository, CACHE_KEY_MAP_PLACES, CACHE_KEY_PATH_NODES, CACHE_KEY_ZOO_PLACES } from '../src/repositories/apiMapRepository';
 import { MemoryKeyValueStorage } from '../src/repositories/storage';
 import type { HttpClient } from '@arca/api-client';
 import * as runtime from '../src/config/runtime';
@@ -76,6 +76,21 @@ describe('ApiMapRepository: formatos de respuesta, caché y peticiones simultán
     expect(cached).toMatchObject([{ id: '13', name: 'Servicios' }]);
     expect(await repo.getZooPlaces()).toEqual(cached);
     expect(get).toHaveBeenNthCalledWith(2, '/zoo-places');
+  });
+
+  it('mobile-007 CA-22 y mobile-017 CA-04: publica los lugares vigentes aunque la caché incluya un punto retirado', async () => {
+    const storage = new MemoryKeyValueStorage();
+    const cached = [{ id: '90', name: 'Zona niños', placeType: 'common_area', mapX: 0.25, mapY: 0.75, isVisible: true }];
+    await storage.setItem(CACHE_KEY_ZOO_PLACES, JSON.stringify({ data: cached, cachedAt: 0, ttlMs: 1 }));
+    const get = jest.fn().mockResolvedValue({ data: [] });
+    const repo = new ApiMapRepository(client(get), storage);
+    let publish!: (places: Awaited<ReturnType<typeof repo.getZooPlaces>>) => void;
+    const update = new Promise<Awaited<ReturnType<typeof repo.getZooPlaces>>>((resolve) => { publish = resolve; });
+
+    expect(await repo.getZooPlaces(publish)).toEqual(cached);
+    await expect(update).resolves.toEqual([]);
+    await expect(repo.getZooPlaces()).resolves.toEqual([]);
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
   it('actualiza una caché anterior al campo de ejemplares visitables, aunque todavía esté vigente', async () => {

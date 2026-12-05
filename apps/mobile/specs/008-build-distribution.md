@@ -49,3 +49,8 @@ Para que los visitantes instalen la app hace falta un build firmado y un canal d
 
 - Aprobación: Aprobada
 - Evidencia/enlaces: `docs/adr/0012-android-distribution-channel.md`, `docs/adr/0004-mobile-react-native.md`, `apps/mobile/eas.json`.
+
+
+## Relación con el perfil de producción
+
+El perfil de producción HTTPS se entregó en [mobile-018](018-production-build-hardening.md), junto con el reemplazo de datos simulados en producción. La configuración de EAS queda documentada en esa entrega. Las correcciones futuras de distribución se registran como enmiendas de esta spec, con enlaces a los cambios transversales cuando correspondan.

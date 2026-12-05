@@ -134,3 +134,16 @@ En esta fase se utilizan exclusivamente datos simulados (mocks) definidos en `sr
 - **Cierre de entrega:** PR aprobado e integrado vía DevOps / rama principal. Spec en estado **Implementada**.
 - **Enmienda de acceso y ajustes (CA-11 a CA-15, RN-10 a RN-13):** Confirmada por el equipo. Agrega Login, registro, recuperación y Ajustes como interfaz de demostración, sin sustituir la spec `004`. El mismo día el equipo retiró Idioma y Sonidos y efectos: no forman parte del alcance.
 - Evidencia/enlaces: Referencia de UI en `apps/mobile/arca-ui-reference`; spec, plan y tasks en `apps/mobile/specs|plan|tasks/002-*`; guías en `apps/mobile/docs/002-mobile-ui-visitor-journey.md` y `apps/mobile/README.md`.
+
+
+## Enmienda · Acciones compactas
+
+- Estado: Aprobada. Alcance, plan y tareas autorizados por la persona solicitante el 4 de diciembre de 2026.
+- Las acciones compactas introducidas en [mobile-019 CA-06](019-visitor-presentation-fixes.md) quedan centradas en sus contenedores y conservan su ancho compacto y área táctil mínima de 48 unidades lógicas.
+
+## Enmienda · León en los indicadores de carga
+
+- Estado: Aprobada
+- Aprobación funcional: la persona solicitante aprobó la vista previa y pidió aplicar el león a los indicadores de carga de la app móvil.
+- **CA-18.** Los avisos y pantallas de carga, las imágenes remotas, el arranque de cámara y el procesamiento de QR usan la silueta vino de un león corriendo en el sitio. Al deslizar para actualizar Inicio o Colección, se muestra el círculo nativo con el color del tema. El aviso del mapa sigue dejando pasar los toques.
+- **RN-14.** El león usa el color primario del tema. Si el sistema solicita reducir el movimiento, el león se muestra estático. El indicador termina al finalizar la espera.

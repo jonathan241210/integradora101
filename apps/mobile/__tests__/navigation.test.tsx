@@ -16,6 +16,7 @@ import AnimalDetailRoute from '../src/app/animal/[id]';
 import { accountSession } from '../src/session/accountSession';
 import { favoriteAnimals } from '../src/repositories/favoriteAnimals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { mockGranted, resetLocationMock } from '../test-support/locationMocks';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -26,6 +27,8 @@ const mockParams: {
   returnTo?: string;
   destination?: string;
   source?: string;
+  focus?: string | string[];
+  speciesId?: string | string[];
 } = {};
 
 jest.mock('expo-router', () => ({
@@ -48,6 +51,9 @@ describe('Navegación visitante', () => {
     delete mockParams.returnTo;
     delete mockParams.destination;
     delete mockParams.source;
+    delete mockParams.focus;
+    delete mockParams.speciesId;
+    resetLocationMock();
     favoriteAnimals.resetForTests();
     return Promise.all([accountSession.resetForTests(), AsyncStorage.clear()]);
   });
@@ -159,6 +165,27 @@ describe('Navegación visitante', () => {
 
     const profile = await render(<ProfileRoute />);
     await waitFor(() => expect(profile.getAllByText('—').length).toBeGreaterThan(0));
+  });
+
+  it('mobile-007 CA-05 y CA-14: abre el recinto indicado y permite fijar y cancelar el destino', async () => {
+    mockParams.focus = ['juan'];
+    mockGranted(5, 20.0808, -98.3614);
+    const map = await render(<MapRoute />);
+
+    await waitFor(() => expect(map.getByTestId('map-marker-juan').props.accessibilityState.selected).toBe(true));
+    await fireEvent.press(map.getByRole('button', { name: 'Ver detalles' }));
+    await fireEvent.press(map.getByRole('button', { name: 'Fijar como destino' }));
+    expect(map.getByText('Ruta a Hábitat del Tigre')).toBeTruthy();
+    await fireEvent.press(map.getByRole('button', { name: 'Cancelar destino' }));
+    expect(map.getByRole('button', { name: 'Fijar como destino' })).toBeTruthy();
+  });
+
+  it('mobile-019 CA-05: da prioridad al recinto de la especie indicada en la navegación', async () => {
+    mockParams.focus = 'elephant';
+    mockParams.speciesId = ['juan'];
+    const map = await render(<MapRoute />);
+    await waitFor(() => expect(map.getByTestId('map-marker-juan').props.accessibilityState.selected).toBe(true));
+    expect(map.getByTestId('map-marker-elephant').props.accessibilityState.selected).toBe(false);
   });
 
   it('test-ca-09: la búsqueda iniciada desde el mapa enfoca el punto elegido', async () => {

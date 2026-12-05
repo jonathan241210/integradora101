@@ -49,18 +49,33 @@ export function NewsDetailScreen({ news, loading = false, error, isOffline = fal
       <View style={styles.content}>
         <BackButton onPress={onBackPress} />
         <AppText variant="title">{news.title}</AppText>
-        {news.category || news.date ? (
-          <AppText variant="body" color="textMuted">{[news.category, news.date].filter(Boolean).join(' · ')}</AppText>
-        ) : null}
-        {validity ? <AppText variant="small" color="textMuted">{validity}</AppText> : null}
         <ImageOrPlaceholder
           source={news.imageUrl?.trim() ? { uri: news.imageUrl.trim() } : null}
           tint={colors.primary}
           style={styles.image}
         />
+        {news.category ? (
+          <Card style={styles.details}>
+            <AppText variant="subheading" bold>Categoría</AppText>
+            <AppText variant="body">{news.category}</AppText>
+          </Card>
+        ) : null}
+        {news.date ? (
+          <Card style={styles.details}>
+            <AppText variant="subheading" bold>Fecha de publicación</AppText>
+            <AppText variant="body">{news.date}</AppText>
+          </Card>
+        ) : null}
+        {validity ? (
+          <Card style={styles.details}>
+            <AppText variant="subheading" bold>Vigencia</AppText>
+            <AppText variant="body">{validity}</AppText>
+          </Card>
+        ) : null}
         {article ? (
           <Card style={styles.details}>
-            <AppText variant="body">{article}</AppText>
+            <AppText variant="subheading" bold>Acerca de la noticia</AppText>
+            <AppText variant="body" color="textMuted">{article}</AppText>
           </Card>
         ) : null}
       </View>

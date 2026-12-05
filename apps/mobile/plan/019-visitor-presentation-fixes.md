@@ -60,3 +60,8 @@
 - El indicador de cámara depende de las señales del SDK. Un fallo que ocurra después de que el SDK declare la cámara lista puede no emitir error, por lo que el reintento debe seguir disponible desde la vista previa.
 - El orden por ID aproxima el alta de los eventos; una importación o reactivación puede conservar IDs anteriores. La lectura completa de eventos vigentes evita recortar por fecha de inicio antes de ordenar en el móvil.
 - Aprobación funcional, aprobación técnica del diseño y autorización de la secuencia registradas el 3 de diciembre de 2026.
+
+
+## Seguimiento del rendimiento de Mapa
+
+La enmienda de carga inicial y respuesta de filtros continúa en el [plan de mobile-007](007-map-location.md) y conserva la relación con CA-09 de este corte.

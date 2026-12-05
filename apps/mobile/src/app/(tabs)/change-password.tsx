@@ -48,7 +48,7 @@ export default function ChangePasswordRoute() {
       const result = await accountSession.changePassword(currentPassword, password);
       if (!result.ok) {
         setNotice(null);
-        setError(result.message);
+        setError(result.fieldErrors?.current_password ?? result.fieldErrors?.password ?? result.message);
         return;
       }
       setError(null);

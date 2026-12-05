@@ -30,6 +30,12 @@ describe('Cuenta visitante simulada', () => {
     expect(login.queryByText('Entrar como invitado')).toBeNull();
   }, 15000);
 
+  it('mobile-004 CA-04: identifica credenciales existentes para el sistema', async () => {
+    const login = await render(<LoginRoute />);
+    expect(login.getByLabelText('Correo electrónico').props.autoComplete).toBe('username');
+    expect(login.getByLabelText('Contraseña').props.autoComplete).toBe('current-password');
+  });
+
   it('test-ca-04-auth-errors: el login muestra 422, 403, 429 y sin conexión', async () => {
     const login = await render(<LoginRoute />);
 

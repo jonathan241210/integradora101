@@ -24,6 +24,7 @@ export default function MapRoute() {
     destinationPlace,
     arrivedAtPlace,
     isLoading,
+    isLoadingZooPlaces,
     error,
     retry,
     setFilter,
@@ -66,6 +67,7 @@ export default function MapRoute() {
       focusedPlaceId={focusedPlaceId}
       focusNotFound={focusNotFound}
       isLoading={isLoading}
+      isLoadingZooPlaces={isLoadingZooPlaces}
       error={error}
       onFilterChange={setFilter}
       onSelectPlace={selectPlace}

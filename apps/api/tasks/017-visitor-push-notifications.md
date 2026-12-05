@@ -185,3 +185,9 @@ Alcance y plan aprobados por la persona solicitante. Implementación autorizada 
 
 - [x] **T-31** (CA-17) Registrar los resultados del trabajo y del proveedor sin datos privados. Las siete pruebas de `ContentPushDispatchTest` pasaron en `arca_pruebas`.
 - [ ] **T-32** (CA-17) Corroborar en Android el envío de una noticia y un evento nuevos con una cuenta suscrita.
+
+
+## Enmienda · Preferencia inicial de noticias y eventos
+
+- [ ] CA-04 y RN-03. Completar `db:table` y `migrate:status` en `arca_pruebas`, cotejar DBR-017 y registrar si hace falta una solicitud de esquema.
+- [ ] CA-04, CA-05 y CA-07. Completar el plan y verificar en PHPUnit la configuración inicial, la conservación de las preferencias anteriores y la selección de destinatarios.

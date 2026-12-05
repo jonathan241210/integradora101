@@ -184,3 +184,8 @@ Aprobación funcional de la spec: Equipo de producto móvil. Aprobación técnic
 - CA-17: PHPUnit con gateway doble para los escenarios del trabajo y HTTP simulado para tickets aceptados, rechazados y mal formados. Verificación Android de noticia y evento tras activar la preferencia.
 - Constitución I–VI: Laravel y Expo existentes, alcance y plan de CA-17 aprobados, diagnóstico en trabajo y gateway, cobertura PHPUnit, sin cambio de migraciones ni esquema, identificadores en inglés y mensajes de operación en español.
 - Orden aprobado: desglosar tareas, verificar en pruebas y corroborar la recepción en Android.
+
+
+## Seguimiento de la enmienda · Preferencia inicial de noticias y eventos
+
+El alcance funcional está aprobado en [api-017 CA-04 y RN-03](../specs/017-visitor-push-notifications.md#enmienda--preferencia-inicial-de-noticias-y-eventos). El diseño de persistencia y envío depende de completar la inspección de solo lectura de `arca_pruebas`. La migración versionada y DBR-017 documentan el valor anterior. Pendiente de cotejo con el esquema vivo.

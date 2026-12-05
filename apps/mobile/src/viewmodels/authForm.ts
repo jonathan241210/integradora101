@@ -2,7 +2,7 @@ import { AccountSessionStatus } from '../session/accountSession';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const PASSWORD_REQUIREMENTS = 'La contraseña debe tener al menos 8 caracteres, con letras y números.';
+export const PASSWORD_REQUIREMENTS = 'Usa al menos 8 caracteres, con una letra y un número como mínimo.';
 
 export function meetsPasswordRequirements(password: string): boolean {
   return [...password].length >= 8 && /\p{L}/u.test(password) && /\p{N}/u.test(password);

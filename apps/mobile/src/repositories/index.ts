@@ -29,7 +29,7 @@ export interface ZooRepository {
 export interface MapRepository {
   getPlaces(onRevalidated?: (places: MapPlace[]) => void): Promise<MapPlace[]>;
   getSections(): Promise<MapSection[]>;
-  getZooPlaces(): Promise<ZooPlace[]>;
+  getZooPlaces(onRevalidated?: (places: ZooPlace[]) => void): Promise<ZooPlace[]>;
   getPathNodes(): Promise<PathNode[]>;
 }
 

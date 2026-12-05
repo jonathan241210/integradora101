@@ -22,6 +22,7 @@ export { ProgressBar } from './ProgressBar';
 export { TextField, PasswordVisibilityToggle } from './TextField';
 export { OfflineBanner } from './OfflineBanner';
 export { LoadingView, TitledLoading, EmptyView, ErrorView, BusyOverlay } from './StateViews';
+export { LoadingLion } from './LoadingLion';
 export { RemoteImage } from './RemoteImage';
 export { VisitorDataGate, VisitorDataNotice } from './VisitorDataGate';
 export type { VisitorDataStatus } from './VisitorDataGate';

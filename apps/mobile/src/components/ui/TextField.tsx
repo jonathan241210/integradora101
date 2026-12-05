@@ -5,6 +5,7 @@ import { Icon } from './Icon';
 import { colors, radius, spacing } from '../../theme/tokens';
 
 interface TextFieldProps {
+  autoComplete?: React.ComponentProps<typeof TextInput>['autoComplete'];
   label: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -20,6 +21,7 @@ interface TextFieldProps {
 }
 
 export function TextField({
+  autoComplete,
   label,
   value,
   onChangeText,
@@ -47,6 +49,7 @@ export function TextField({
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete}
           autoCorrect={false}
           maxLength={maxLength}
           multiline={multiline}

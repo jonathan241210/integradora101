@@ -131,3 +131,11 @@ Afecta a quien tiene cuenta de visitante en la app Android. El portal, el dashbo
 - Evidencia/enlaces: `apps/mobile/specs/013-visitor-push-notifications.md`, `apps/api/plan/017-visitor-push-notifications.md`, `docs/database/requests/DBR-017-visitor-push-notifications.md`, `docs/adr/0029-visitor-android-push.md`, `apps/api/specs/010-visitor-memory-requests.md`, `apps/api/specs/011-public-news-read.md`, `apps/api/specs/006-public-catalog-read.md`, `apps/api/specs/004-visitor-authentication.md`, `docs/adr/0004-mobile-react-native.md`, `docs/adr/0011-visitor-identity-and-mobile-session.md`, `docs/adr/0012-android-distribution-channel.md`.
 
 > **Nota de revisión (, sin cambio de requisitos ni de estado):** `api-025` no cambia esta spec: no calcula días ni horas de negocio. Sin cambio.
+
+
+## Enmienda · Preferencia inicial de noticias y eventos
+
+- Estado: Aprobada
+- Aprobación funcional: persona solicitante, 4 de diciembre de 2026.
+- **CA-04 y RN-03.** Las cuentas nuevas tienen «Noticias y eventos» activado de inicio. Las cuentas existentes conservan su configuración, incluidos los valores apagados y las cuentas sin una preferencia guardada. La persona puede cambiarla en Ajustes. El valor inicial de «Estado de mis momentos», el requisito de permiso del dispositivo y los criterios de envío de CA-05 y CA-07 siguen vigentes.
+- **Estado del esquema, 4 de diciembre de 2026.** `php artisan db:table visitor_notification_preferences --database=mysql` y `php artisan migrate:status --database=mysql` agotaron el tiempo de conexión hacia `arca_pruebas`, también fuera del sandbox. La migración versionada y DBR-017 documentan `news_and_events` con valor predeterminado falso. La comparación con el esquema vivo y la decisión sobre si se necesita una DBR siguen pendientes.

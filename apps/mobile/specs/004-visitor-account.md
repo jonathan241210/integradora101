@@ -106,3 +106,9 @@ La app transporta correo, contraseña y códigos hacia la API por HTTPS; guarda 
 - Aprobación: Aprobada (spec y plan técnico de `mobile-004`). La spec de API `api-004` quedó aprobada en el mismo acto. ADR 0011 aceptado. El checklist HTTP (T-31 a T-44) aprobado e implementado.
 - Cierre: Implementada. Integrada en `DevOps`. La suite Jest de `apps/mobile` quedó en 95 pruebas en verde y `npx tsc --noEmit` sin errores en la entrega inicial. Con sesión, Perfil muestra el apodo y el animal del catálogo; Ajustes muestra el nombre y el correo. Sin sesión se conserva la ficha de demostración. El progreso en pantalla queda cubierto por `mobile-005` (Implementada). El PR de esta entrega enlaza spec, plan y tasks.
 - Evidencia/enlaces: `docs/adr/0011-visitor-identity-and-mobile-session.md`, `apps/api/specs/004-visitor-authentication.md`, `apps/mobile/specs/002-mobile-ui-base-visitor-journey.md`, `docs/database/requests/DBR-003-visitor-accounts.md`.
+
+
+## Enmienda · Mensajes y autocompletado
+
+- Estado: Aprobada. Alcance, plan y tareas autorizados por la persona solicitante el 4 de diciembre de 2026.
+- **CA-03, CA-04, CA-07 y CA-09.** Registro, restablecimiento y cambio muestran el mismo recordatorio de formato. Un rechazo por filtración se presenta como «Por seguridad, prueba con una contraseña diferente.». Los fallos habituales de cuenta tienen un mensaje de respaldo en español. Los campos de registro e inicio de sesión indican al gestor del dispositivo si se trata de credenciales nuevas o existentes. El gestor decide si ofrece guardar o rellenar datos. La app conserva la edición manual y no almacena contraseñas.

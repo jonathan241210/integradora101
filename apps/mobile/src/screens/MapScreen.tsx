@@ -42,6 +42,7 @@ interface MapScreenProps {
   focusedPlaceId: string | null;
   focusNotFound: boolean;
   isLoading: boolean;
+  isLoadingZooPlaces?: boolean;
   error: string | null;
   onFilterChange: (filter: MapFilter) => void;
   onSelectPlace: (id: string) => void;
@@ -80,6 +81,7 @@ export function MapScreen({
   focusedPlaceId,
   focusNotFound,
   isLoading,
+  isLoadingZooPlaces = false,
   error,
   onFilterChange,
   onSelectPlace,
@@ -307,7 +309,8 @@ export function MapScreen({
 
   const selectedSectionName =
     sections.find((section) => section.id === selectedPlace?.sectionId)?.name;
-  const hasNoPlaces = !isLoading && !error && allMapPins.length === 0;
+  const isLoadingFilter = isLoading || (filter !== 'animal' && isLoadingZooPlaces);
+  const hasNoPlaces = !isLoadingFilter && !error && allMapPins.length === 0;
   const showFocusNotice = focusNotFound && !selectedPlace;
 
   return (
@@ -459,9 +462,11 @@ export function MapScreen({
         </View>
 
         {!arTour.isTourOpen && isLoading && (
-          <Card style={styles.stateCard}>
-            <LoadingView message="Cargando mapa del zoológico..." />
-          </Card>
+          <View pointerEvents="none" style={styles.stateCard} testID="map-loading-notice">
+            <Card>
+              <LoadingView message="Cargando mapa del zoológico..." />
+            </Card>
+          </View>
         )}
 
         {!arTour.isTourOpen && error && (

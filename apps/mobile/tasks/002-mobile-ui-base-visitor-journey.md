@@ -95,3 +95,18 @@ Alcance y plan aprobados por la persona solicitante. Implementación autorizada 
 
 - [x] **T-61** (CA-17) Presentar Inicio mientras aún carga y cubrir la vista con Jest. Verificación automatizada en `homeNewsEvents.test.tsx`.
 - [ ] **T-62** (CA-17) Verificar en un teléfono Android el arranque en frío con y sin sesión.
+
+
+## Enmienda · Acciones compactas
+
+- [x] mobile-019 CA-06. Implementar el centrado y comprobar área táctil en Jest. Evidencia del 4 de diciembre de 2026: 595 pruebas móviles y TypeScript aprobados.
+- [ ] mobile-019 CA-06. Revisar visualmente el centrado en Android.
+
+## Enmienda · León en los indicadores de carga
+
+- [x] CA-18 y RN-14. Incorporar el indicador compartido en las esperas, probar la animación y la reducción de movimiento en Jest y verificar que Inicio y Colección usan el círculo nativo al deslizar para actualizar.
+- [ ] CA-18. Revisar visualmente el ciclo, los tamaños y el gesto de actualización en Android.
+
+Jest aprobó 619 pruebas en 80 suites, con 93,14 % de sentencias, 88,04 % de ramas, 90,95 % de funciones y 93,98 % de líneas en la cobertura extendida. TypeScript y `git diff --check` pasaron.
+
+Tras restaurar el indicador nativo al deslizar, pasaron 620 pruebas en 80 suites, TypeScript y `git diff --check`.

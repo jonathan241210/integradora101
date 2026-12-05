@@ -62,17 +62,19 @@ export function EventDetailScreen({ event, loading = false, error, isOffline = f
             />
           )}
         />
-        <Card style={styles.details}>
-          {starts || ends ? (
-            <View style={styles.details}>
-              <AppText variant="subheading" bold>Fecha y horario</AppText>
-              {starts ? <AppText variant="body">{ends ? <AppText bold>Inicio · </AppText> : null}{starts}</AppText> : null}
-              {ends ? <AppText variant="body"><AppText bold>Fin · </AppText>{ends}</AppText> : null}
-            </View>
-          ) : null}
-          <AppText variant="subheading" bold>Lugar</AppText>
-          <AppText variant="body">{event.location}</AppText>
-        </Card>
+        {starts || ends ? (
+          <Card style={styles.details}>
+            <AppText variant="subheading" bold>Fecha y horario</AppText>
+            {starts ? <AppText variant="body">{ends ? <AppText bold>Inicio · </AppText> : null}{starts}</AppText> : null}
+            {ends ? <AppText variant="body"><AppText bold>Fin · </AppText>{ends}</AppText> : null}
+          </Card>
+        ) : null}
+        {event.location.trim() ? (
+          <Card style={styles.details}>
+            <AppText variant="subheading" bold>Lugar</AppText>
+            <AppText variant="body">{event.location}</AppText>
+          </Card>
+        ) : null}
         {event.description?.trim() ? (
           <Card style={styles.details}>
             <AppText variant="subheading" bold>Acerca del evento</AppText>

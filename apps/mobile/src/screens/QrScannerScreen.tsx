@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, Linking, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { Keyboard, Linking, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { CameraView } from 'expo-camera';
-import { AppText, BackButton, Button, Icon, ScreenContainer } from '../components/ui';
+import { AppText, BackButton, Button, Icon, LoadingLion, ScreenContainer } from '../components/ui';
 import { colors, radius, spacing } from '../theme/tokens';
 import { useCameraScreenActive } from '../hooks/useCameraScreenActive';
 
@@ -39,7 +39,7 @@ function QrCameraPreview({ busy, onBarcodeScanned, onRestart }: {
         ) : null}
         {status !== 'ready' ? (
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cameraStatus]}>
-            {status === 'starting' ? <ActivityIndicator color={colors.primary} /> : null}
+            {status === 'starting' ? <LoadingLion size={36} /> : null}
             <AppText variant="small" center accessibilityLiveRegion="polite">
               {status === 'starting' ? 'Iniciando cámara…' : 'No se pudo abrir la cámara.'}
             </AppText>
@@ -219,8 +219,8 @@ export function QrScannerScreen({
       ) : null}
 
       {busy ? (
-        <View style={styles.loading} accessibilityLabel="Procesando escaneo">
-          <ActivityIndicator color={colors.accent} size="large" />
+        <View style={styles.loading} accessible accessibilityRole="progressbar" accessibilityLabel="Procesando escaneo">
+          <LoadingLion onDark />
           <AppText variant="body" color="textOnPrimary" center style={styles.copy}>
             {cameraGranted && !manualMode
               ? 'Ya leímos el código. Puedes apartar la cámara; estamos registrando el descubrimiento.'

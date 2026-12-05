@@ -10,7 +10,7 @@ import {
   SVG_WIDTH,
 } from '../constants/zoo';
 import { SVG_UNIT_TO_METERS } from '../constants/zooPaths';
-import { getVisibleMapPlaces, mapPlaceMatchesFilter, toZooPlaceMarker, withCanonicalFoodAnchor } from './useMapMarkers';
+import { getVisibleMapPlaces, isVisibleMapPlace, mapPlaceMatchesFilter, toZooPlaceMarker, withCanonicalFoodAnchor } from './useMapMarkers';
 
 const defaultRepository = createMapRepository();
 
@@ -24,7 +24,7 @@ export async function getSearchMapPlaces(repository: MapRepository = defaultRepo
 
 function findMapPlace(id: string | null, places: MapPlace[], zooPlaces: ZooPlace[]) {
   const place = places.find((item) => item.id === id);
-  if (place) return withCanonicalFoodAnchor(place);
+  if (place) return isVisibleMapPlace(place) ? withCanonicalFoodAnchor(place) : null;
   const zooPlace = zooPlaces.find((item) => `zoo-place-${item.id}` === id);
   return zooPlace ? toZooPlaceMarker(zooPlace) : null;
 }
@@ -42,36 +42,46 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
   const [arrivedAtPlace, setArrivedAtPlace] = useState<MapPlace | null>(null);
   const [dismissedArrivalPlaceId, setDismissedArrivalPlaceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingZooPlaces, setIsLoadingZooPlaces] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadRevision = useRef(0);
 
   const load = useCallback(async () => {
     const revision = ++loadRevision.current;
-    let revalidated = false;
+    const isCurrent = () => revision === loadRevision.current;
+    let placesRevalidated = false;
+    let zooPlacesRevalidated = false;
     setIsLoading(true);
+    setIsLoadingZooPlaces(true);
     setError(null);
-    try {
-      const [loadedPlaces, loadedSections, loadedZooPlaces, loadedPathNodes] = await Promise.all([
-        repository.getPlaces((updated) => {
-          revalidated = true;
-          if (revision === loadRevision.current) setPlaces(updated);
-        }),
-        repository.getSections(),
-        repository.getZooPlaces().catch(() => []),
-        repository.getPathNodes().catch(() => []),
-      ]);
-      if (revision !== loadRevision.current) return;
-      if (!revalidated) setPlaces(loadedPlaces);
-      setSections(loadedSections);
-      setZooPlaces(loadedZooPlaces);
-      setPathNodes(loadedPathNodes);
-    } catch (loadError: unknown) {
-      if (revision !== loadRevision.current) return;
+    const loadPlaces = repository.getPlaces((updated) => {
+      placesRevalidated = true;
+      if (isCurrent()) setPlaces(updated);
+    }).then((loaded) => {
+      if (isCurrent() && !placesRevalidated) setPlaces(loaded);
+    });
+    const loadSections = repository.getSections().then((loaded) => {
+      if (isCurrent()) setSections(loaded);
+    });
+    const loadZooPlaces = repository.getZooPlaces((updated) => {
+      zooPlacesRevalidated = true;
+      if (isCurrent()) setZooPlaces(updated);
+    }).catch(() => []).then((loaded) => {
+      if (!isCurrent()) return;
+      if (!zooPlacesRevalidated) setZooPlaces(loaded);
+      setIsLoadingZooPlaces(false);
+    });
+    const loadPathNodes = repository.getPathNodes().catch(() => []).then((loaded) => {
+      if (isCurrent()) setPathNodes(loaded);
+    });
+    const loadBase = Promise.all([loadPlaces, loadSections]).catch((loadError: unknown) => {
+      if (!isCurrent()) return;
       console.error('Error loading map data:', loadError);
       setError('No se pudo cargar el mapa. Intenta de nuevo.');
-    } finally {
-      if (revision === loadRevision.current) setIsLoading(false);
-    }
+    }).finally(() => {
+      if (isCurrent()) setIsLoading(false);
+    });
+    await Promise.all([loadBase, loadZooPlaces, loadPathNodes]);
   }, [repository]);
 
   useEffect(() => {
@@ -79,16 +89,17 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
     return () => { loadRevision.current += 1; };
   }, [load]);
 
-  const filteredPlaces = useMemo(
-    () =>
-      places.filter(
-        (place) =>
-          place.visible && mapPlaceMatchesFilter(place, filter),
-      ),
-    [filter, places],
-  );
+  const placesByFilter = useMemo(() => {
+    const visible = places.filter(isVisibleMapPlace);
+    return {
+      all: visible,
+      animal: visible.filter((place) => mapPlaceMatchesFilter(place, 'animal')),
+      service: visible.filter((place) => mapPlaceMatchesFilter(place, 'service')),
+    };
+  }, [places]);
+  const filteredPlaces = placesByFilter[filter];
 
-  const speciesPlace = useMemo(() => focusedSpeciesId ? places.find((place) => place.visible
+  const speciesPlace = useMemo(() => focusedSpeciesId ? places.find((place) => isVisibleMapPlace(place)
     && place.kind === 'animal'
     && (place.animals?.some((animal) => animal.speciesId === focusedSpeciesId && animal.canReceiveVisits === true)
       || (!/^\d+$/.test(focusedSpeciesId) && place.id === focusedSpeciesId))) : undefined,
@@ -112,7 +123,9 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
 
   const focusNotFound = Boolean(
     !isLoading && ((focusedSpeciesId && !speciesPlace)
-      || (focusedPlaceId && !focusedMarker)),
+      || (focusedPlaceId
+        && !(isLoadingZooPlaces && focusedPlaceId.startsWith('zoo-place-'))
+        && !focusedMarker)),
   );
 
   const selectPlace = useCallback((id: string) => {
@@ -213,6 +226,7 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
     destinationPlace,
     arrivedAtPlace,
     isLoading,
+    isLoadingZooPlaces,
     error,
     retry: load,
     setFilter,

@@ -584,9 +584,19 @@ Las correcciones ya presentes en el árbol local se revisaron para su publicaci�
 
 La ejecución dirigida de `architecture.test.ts`, `mapAccessibility.test.tsx` y `mapViewport.test.tsx` aprobó 3 suites y 11 pruebas. No hay verificación visual nueva en dispositivo; no se declara ese resultado como validado visualmente.
 
-## Enmienda V5 � B�squeda de servicios y filtro de zoo_place
+## Enmienda V5 — Búsqueda de servicios y filtro de zoo_place
 
-- Estado: aprobada por solicitante en sesi�n (2026-11-27).
+- Estado: aprobada por solicitante en sesión (2026-11-27).
 - CA: CA-24, CA-25, CA-26. RN: RN-22, RN-23.
 - Cambios: `useMapMarkers` excluye `zoo_place` en `animal` y conserva servicios y accesos en `service` (mobile-019 CA-09); `SearchScreen`/ruta buscan animales y servicios/lugares; foco de mapa acepta `zoo-place-{id}`.
-- Pruebas: `mapScreen.test.tsx` (CA-04/CA-26), `exploration.test.tsx` y verificaci�n manual indicada al usuario.
+- Pruebas: `mapScreen.test.tsx` (CA-04/CA-26), `exploration.test.tsx` y verificación manual indicada al usuario.
+
+## Enmienda · Carga progresiva y respuesta de los filtros
+
+- Alcance aprobado por la persona solicitante y continuidad de cambios autorizada el 4 de diciembre de 2026. Mantiene el diseño de capas y filtros de [mobile-019 CA-09](019-visitor-presentation-fixes.md).
+- Las cuatro lecturas del ViewModel se inician en paralelo. Recintos y zonas determinan el estado general de carga. Lugares y nodos se incorporan al terminar sus propias lecturas. Una revisión de carga impide que una lectura anterior reemplace los datos vigentes.
+- La carga de lugares remotos controla el aviso de destino inexistente y el estado vacío de los filtros que muestran servicios. Se comprueba con respuestas demoradas en `mapViewModel.test.ts` y `mapScreen.test.tsx`. `navigation.test.tsx` verifica el foco por recinto o especie y permite fijar y cancelar el destino desde la ruta real.
+- La caché de lugares devuelve sus datos antes de completar la petición y comunica al ViewModel el resultado fresco, con la misma protección por revisión que los recintos. El filtro solo cambia qué marcadores se ven. La regresión se cubre en `apiMapRepository.branches.test.ts`, `mapViewModel.test.ts` y `mapScreen.test.tsx`.
+- El contenedor del aviso de carga no participa en la recepción de toques. `mapScreen.test.tsx` verifica los filtros y la selección con lecturas demoradas. `mapViewport.test.tsx` comprueba los gestos con el aviso visible.
+- Preparar los grupos de recintos cuando cambian los datos y seleccionar el grupo actual al tocar el filtro. Conservar el SVG independiente de los marcadores y reutilizar los grupos de hitboxes existentes. Mantener rutas, caché y operación sin red. No se añade un contrato, dependencia ni cambio de esquema.
+- CA-21, CA-22 y CA-23 se comprueban en `mapViewModel.test.ts` con datos disponibles mientras otras lecturas siguen pendientes. CA-02 y mobile-019 CA-09 se verifican en las pruebas del ViewModel y de `mapScreen.test.tsx`, más la comparación en Android.

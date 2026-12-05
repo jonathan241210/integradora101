@@ -74,3 +74,8 @@
 - 2026-11-24: Jest aprobó 68 suites y 432 pruebas, incluidas las regresiones de caché e Inicio de CA-05. `tsc --noEmit` falló con cinco errores en componentes de mapa y RA ajenos a los archivos de la corrección.
 - Spec aprobada y primeras fases implementadas con almacenamiento en memoria.
 - ADR 0014 aceptado; `AsyncStorage` y `expo-network` instalados, hook de conectividad y banner integrados. Las pruebas y la verificación se registraron después en esta misma lista.
+
+
+## Enmienda · Presentación de noticias y eventos
+
+- [x] CA-03, CA-08 y CA-09. Unificar jerarquía de detalles y tarjetas de Inicio. Comprobar título, metadatos y ausencia de bloques vacíos en Jest. Evidencia del 4 de diciembre de 2026: 595 pruebas móviles y TypeScript aprobados.

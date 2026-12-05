@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { AppText, BackButton, Button, Icon, ScreenContainer, TextField } from '../components/ui';
 import { AvatarCode } from '../constants/avatarCatalog';
@@ -112,15 +112,15 @@ export function RegisterScreen({
           <View style={styles.section}>
             <TextField label="Nombre" value={firstName} onChangeText={onFirstNameChange} autoCapitalize="words" error={fieldError('first_name')} />
             <TextField label="Apodo" value={nickname} onChangeText={onNicknameChange} autoCapitalize="words" error={fieldError('nickname')} />
-            <TextField label="Correo electrónico" value={email} onChangeText={onEmailChange} placeholder="correo@ejemplo.com" keyboardType="email-address" error={fieldError('email')} />
+            <TextField label="Correo electrónico" value={email} onChangeText={onEmailChange} placeholder="correo@ejemplo.com" keyboardType="email-address" autoComplete={Platform.OS === 'android' ? 'username-new' : 'username'} error={fieldError('email')} />
           </View>
         ) : null}
 
         {step === 1 ? (
           <View style={styles.section}>
-            <TextField label="Contraseña" value={password} onChangeText={onPasswordChange} secureTextEntry error={fieldError('password')} />
+            <TextField label="Contraseña" value={password} onChangeText={onPasswordChange} secureTextEntry autoComplete="new-password" error={fieldError('password')} />
             {fieldError('password') !== PASSWORD_REQUIREMENTS ? <AppText variant="small" color="textMuted">{PASSWORD_REQUIREMENTS}</AppText> : null}
-            <TextField label="Confirmar contraseña" value={confirmation} onChangeText={onConfirmationChange} secureTextEntry error={fieldError('password_confirmation')} />
+            <TextField label="Confirmar contraseña" value={confirmation} onChangeText={onConfirmationChange} secureTextEntry autoComplete="new-password" error={fieldError('password_confirmation')} />
             <CheckRow checked={isAdult} label="Soy mayor de 18 años" onPress={onToggleAdult} />
             <CheckRow checked={acceptedPrivacy} label="Acepto el aviso de privacidad" onPress={onTogglePrivacy} />
             <Pressable accessibilityRole="button" accessibilityLabel="Leer aviso de privacidad" onPress={onOpenPrivacy}>

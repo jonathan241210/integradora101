@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { AppText } from './AppText';
+import { LoadingLion } from './LoadingLion';
 import { colors, spacing, radius } from '../../theme/tokens';
 
 export interface LoadingViewProps {
@@ -19,8 +20,8 @@ export function BusyOverlay({ message }: { message: string }) {
 
 export function LoadingView({ message = 'Cargando información del zoológico...' }: LoadingViewProps) {
   return (
-    <View style={styles.centerContainer} accessibilityRole="progressbar" accessibilityLabel={message}>
-      <ActivityIndicator size="large" color={colors.primary} />
+    <View style={styles.centerContainer} accessible accessibilityRole="progressbar" accessibilityLabel={message}>
+      <LoadingLion />
       <Text style={styles.loadingText}>{message}</Text>
     </View>
   );

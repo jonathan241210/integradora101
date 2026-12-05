@@ -62,7 +62,7 @@ it('ofrece una acción compacta para crear y actualiza al regresar o activar la 
   const view = await render(<MemoriesRoute />);
   expect(view.getByText('Aún no hay momentos')).toBeTruthy();
   const create = view.getByRole('button', { name: 'Enviar un momento' });
-  expect(StyleSheet.flatten(create.props.style)).toMatchObject({ alignSelf: 'flex-start', minHeight: 48 });
+  expect(StyleSheet.flatten(create.props.style)).toMatchObject({ alignSelf: 'center', minHeight: 48 });
   await fireEvent.press(create);
   expect(mockRouter.push).toHaveBeenCalledWith('/memory-form');
 

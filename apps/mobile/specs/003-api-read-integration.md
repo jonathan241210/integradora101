@@ -174,3 +174,9 @@ flowchart TD
   - `apps/mobile/specs/002-mobile-ui-base-visitor-journey.md`
   - `docs/adr/0004-mobile-react-native.md`
   - `docs/adr/0011-visitor-identity-and-mobile-session.md`
+
+
+## Enmienda · Presentación de noticias y eventos
+
+- Estado: Aprobada. Alcance, plan y tareas autorizados por la persona solicitante el 4 de diciembre de 2026.
+- **CA-03, CA-08 y CA-09.** Los detalles presentan título, imagen y tarjetas con encabezado. En noticias se distinguen categoría, fecha de publicación, vigencia y contenido. En eventos se distinguen fecha y horario, lugar y descripción. Se omiten los campos ausentes. Las tarjetas de Inicio colocan el título antes de los metadatos y conservan los campos propios de cada publicación. El recordatorio de contraseña que se revisó en el mismo corte está en [mobile-004](004-visitor-account.md).

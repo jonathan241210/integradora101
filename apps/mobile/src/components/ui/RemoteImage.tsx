@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Image, StyleSheet, ActivityIndicator, StyleProp, ViewStyle, ImageStyle, Text } from 'react-native';
+import { View, Image, StyleSheet, StyleProp, ViewStyle, ImageStyle, Text } from 'react-native';
 import { colors, radius } from '../../theme/tokens';
+import { LoadingLion } from './LoadingLion';
 
 export interface RemoteImageProps {
   uri?: string | null;
@@ -46,7 +47,7 @@ export function RemoteImage({
           />
           {loading && (
             <View style={[styles.loadingOverlay, { backgroundColor: tintColor }]}>
-              <ActivityIndicator color={colors.textOnPrimary} size="small" />
+              <LoadingLion size={32} onDark />
             </View>
           )}
         </>

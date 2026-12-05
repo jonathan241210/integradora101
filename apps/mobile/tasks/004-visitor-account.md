@@ -104,3 +104,9 @@ Cierre: Jest de `apps/mobile` en verde (95 pruebas) y `npx tsc --noEmit` sin err
 - [x] **T-55** (CA-08): Enmienda UX. En editar cuenta el avatar es un círculo con «Editar imagen» que abre el catálogo. Cambiar contraseña y borrar cuenta son filas. `test-ca-08-profile-patch` abre el selector antes de elegir el avatar.
 - [x] **T-56** (CA-02, CA-03): Enmienda UX. En el registro la barra de progreso es dorada y las flechas laterales son vino. En la verificación, «Confirmar código» es compacto y reenviar es un círculo vino.
 - [x] **T-57** (CA-03, CA-04): Enmienda. La leyenda de reenviar queda debajo del círculo. El login con correo sin verificar abre la verificación con ese correo. Un código de aviso muestra «Ese correo ya está registrado.» y «Ir a iniciar sesión», sin sesión. La pantalla no muestra un código de prueba. Pruebas `test-ca-03-registered-email-after-code` y el ajuste de `test-ca-04-auth-errors`.
+
+
+## Enmienda · Mensajes y autocompletado
+
+- [x] CA-03, CA-04, CA-07 y CA-09. Unificar ayuda y mensajes de errores. Añadir atributos nativos en registro e inicio de sesión. Verificar en `auth/account-recovery.test.tsx`, `auth/account-session.test.tsx` y `auth/http-auth-repository.test.ts`. Evidencia del 4 de diciembre de 2026: 595 pruebas móviles y TypeScript aprobados.
+- [ ] CA-03 y CA-04. Verificar en Android el autocompletado y guardado de credenciales en los formularios instalados.

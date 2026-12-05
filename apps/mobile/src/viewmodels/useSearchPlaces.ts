@@ -3,7 +3,7 @@ import { FOOD_SERVICE_MAP_ID } from '../constants/zoo';
 import type { MapPlace } from '../models';
 import { createMapRepository, type MapRepository } from '../repositories';
 import type { SearchPlaceResult } from '../screens/SearchScreen';
-import { toZooPlaceMarker } from './useMapMarkers';
+import { isVisibleMapPlace, toZooPlaceMarker } from './useMapMarkers';
 
 const mapRepository = createMapRepository();
 
@@ -38,7 +38,7 @@ export function useSearchPlaces(repository: Pick<MapRepository, 'getPlaces' | 'g
         const hasFoodMarker = zooMarkers.some((place) => place.id === `zoo-place-17` || place.name === 'Establecimientos de comida');
         const basePlaces = mapPlaces
           .filter((place) => {
-            if (!place.visible) return false;
+            if (!isVisibleMapPlace(place)) return false;
             if (place.id === FOOD_SERVICE_MAP_ID) return !hasFoodMarker;
             return zooPlaces.length === 0 || (place.id !== 'restrooms' && place.id !== 'main-entrance');
           })

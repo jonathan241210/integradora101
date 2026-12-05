@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.6,
   },
-  compact: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: theme.spacing.lg },
+  compact: { alignSelf: 'center', maxWidth: '100%', paddingHorizontal: theme.spacing.lg },
   text: {
     fontSize: 16,
     fontWeight: '600',

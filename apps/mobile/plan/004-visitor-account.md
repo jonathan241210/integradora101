@@ -221,3 +221,9 @@ Enmienda: si `accountSession` ya está en `authenticated`, `bootstrap()` no vuel
 | Tasks fase HTTP (T-31 en adelante) | Frontend | Aprobadas e implementadas |
 
 **La fase simulada está integrada.** La fase HTTP quedó aprobada e implementada. `apps/web` y `apps/dashboard` quedan fuera.
+
+
+## Enmienda · Mensajes y autocompletado
+
+- Aprobación técnica: persona solicitante, 4 de diciembre de 2026.
+- Compartir el texto de requisitos con `authForm.ts`. Adaptar en `httpAuthRepository.ts` el rechazo por filtración y los errores comunes sin mensaje localizado. Laravel conserva la validación y el aviso genérico de recuperación. Pasar los atributos nativos de autocompletado mediante `TextField`. Verificar en Jest los flujos y atributos, y en el teléfono el registro por pasos.

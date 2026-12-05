@@ -317,9 +317,22 @@ Se continúa desde T-63 de la enmienda anterior para evitar duplicar identificad
 - Tareas: no hay T-xx registradas para esta enmienda en este archivo. Pendiente registrarlas o confirmar que la integración se cerró sin tareas propias.
 - Cobertura existente: `apps/mobile/__tests__/apiMapRepository.test.ts` nombra CA-21, CA-22 y CA-23 de la spec.
 
-## Enmienda V5 � B�squeda de servicios y filtro de zoo_place
+## Enmienda V5 — Búsqueda de servicios y filtro de zoo_place
 
 - [x] **T-67** (CA-26): Excluir marcadores `zoo_place` cuando el filtro del mapa es `animal`; mantener los servicios y accesos en `service` y los lugares visibles en `all`.
-- [x] **T-68** (CA-24, CA-25, RN-22): Extender b�squeda para incluir servicios/lugares del mapa y enfocar el marcador al seleccionar.
+- [x] **T-68** (CA-24, CA-25, RN-22): Extender búsqueda para incluir servicios/lugares del mapa y enfocar el marcador al seleccionar.
 - [x] **T-69** (RN-23): Permitir foco de mapa para IDs `zoo-place-{id}` sin `focusNotFound` falso.
-- [x] **T-70** (CA-24, CA-25, CA-26): Actualizar/agregar pruebas de mapa y b�squeda; ejecutar verificaci�n dirigida.
+- [x] **T-70** (CA-24, CA-25, CA-26): Actualizar/agregar pruebas de mapa y búsqueda; ejecutar verificación dirigida.
+
+## Enmienda · Carga progresiva y respuesta de los filtros
+
+- [x] CA-21, CA-22 y CA-23. Desacoplar las lecturas secundarias y cubrir respuestas desordenadas en Jest.
+- [x] CA-02 y mobile-019 CA-09. Reutilizar grupos de filtro y comprobar que filtrar no vuelve a consultar el repositorio ni reconstruye el plano.
+- [ ] Comparar la apertura y el filtro en Android con un build que contenga la enmienda. Conservar la referencia del APK anterior en la spec.
+
+Evidencia del 4 de diciembre de 2026. Jest completó 596 pruebas en 78 suites. TypeScript y `git diff --check` pasaron. El teléfono aún tiene el APK anterior.
+
+En la revisión posterior a integrar `DevOps` (`38b9435`), 615 pruebas en 79 suites y una instantánea pasaron tanto con la cobertura de CI como con la extendida. Se comprobaron el estado vacío con servicios pendientes, el descarte de lecturas antiguas, el enfoque por recinto o especie y la acción de fijar y cancelar el destino. La cobertura extendida pasó de 92,89 % a 93,11 % en sentencias, de 87,51 % a 87,99 % en ramas, de 90,72 % a 90,93 % en funciones y de 93,76 % a 93,96 % en líneas. La cobertura de ramas de `useMapViewModel.ts` subió de 93,22 % a 95,45 %. La medición con el APK actualizado sigue pendiente.
+
+- [x] CA-15, CA-16 y CA-21. Verificar que el aviso de carga permite desplazar y acercar el plano, cambiar de filtro y seleccionar marcadores disponibles. Pasaron 617 pruebas en 79 suites, TypeScript y la cobertura extendida se mantuvo.
+- [x] CA-22, CA-26 y mobile-017 CA-02 y CA-04. Aplicar la respuesta vigente de lugares al mapa abierto después de revalidar la caché. Cubrir un lugar común como «Zona niños» al alternar filtros y al retirar sus coordenadas, además de descartar respuestas de una carga anterior. Pasaron 622 pruebas en 80 suites y TypeScript.
