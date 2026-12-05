@@ -24,3 +24,9 @@ CLAUDE.local.md
 
 # macOS
 .DS_Store
+
+# Configuración privada de la demo local
+infra/compose/secrets/
+!infra/compose/.env.runtime.example
+!infra/compose/.env.database.example
+/compose.override.yaml

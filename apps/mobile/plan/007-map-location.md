@@ -588,5 +588,5 @@ La ejecuciÃ³n dirigida de `architecture.test.ts`, `mapAccessibility.test.tsx` y 
 
 - Estado: aprobada por solicitante en sesión (2026-11-27).
 - CA: CA-24, CA-25, CA-26. RN: RN-22, RN-23.
-- Cambios: `useMapMarkers` excluye `zoo_place` en filtro `animal`; `SearchScreen`/ruta buscan animales y servicios/lugares; foco de mapa acepta `zoo-place-{id}`.
+- Cambios: `useMapMarkers` excluye `zoo_place` en `animal` y conserva servicios y accesos en `service` (mobile-019 CA-09); `SearchScreen`/ruta buscan animales y servicios/lugares; foco de mapa acepta `zoo-place-{id}`.
 - Pruebas: `mapScreen.test.tsx` (CA-04/CA-26), `exploration.test.tsx` y verificación manual indicada al usuario.

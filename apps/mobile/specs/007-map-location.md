@@ -379,7 +379,7 @@ Permitir buscar animales y servicios/lugares desde la búsqueda, y hacer que el 
 
 - **CA-24 (Búsqueda de animales y servicios):** Dada la pantalla de búsqueda, cuando el visitante escribe texto, entonces el sistema busca coincidencias en animales y en servicios/lugares visibles del mapa (`MapPlace` visibles y `zoo_place` visibles con coordenadas), mostrando resultados en español. El filtro Todos/Animales/Servicios limita el tipo de resultado.
 - **CA-25 (Seleccionar servicio/lugar):** Dado un resultado de servicio/lugar en la búsqueda, cuando el visitante lo selecciona, entonces la app navega al mapa y enfoca el marcador correspondiente.
-- **CA-26 (Filtro Animales sin zoo_place):** Dado el filtro "Animales" en el mapa, cuando se renderizan marcadores, entonces solo se muestran puntos de tipo animal; los marcadores `zoo_place` no se muestran. Con "Servicios" se muestran servicios y `zoo_place` visibles; con "Todo" se mantiene el comportamiento actual.
+- **CA-26 (Filtros de puntos del mapa):** «Animales» muestra solo puntos de tipo animal. «Servicios» muestra servicios y accesos visibles, incluidos los `zoo_place` clasificados como tales, conforme a `mobile-019` CA-09. «Todo» también muestra los demás lugares visibles.
 
 ### Reglas de negocio (V5)
 

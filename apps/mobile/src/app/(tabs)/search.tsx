@@ -49,7 +49,10 @@ export default function SearchRoute() {
 
   const filteredPlaces = useMemo(() => {
     if (filter === 'animal') return [];
-    return places.filter((place) => matchesQuery(query, place.name, place.description, place.placeTypeLabel));
+    return places.filter((place) => (
+      (filter !== 'service' || place.kind !== 'animal')
+      && matchesQuery(query, place.name, place.description, place.placeTypeLabel)
+    ));
   }, [filter, places, query]);
 
   const goToMapFocus = (id: string) => {

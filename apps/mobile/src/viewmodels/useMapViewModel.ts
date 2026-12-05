@@ -10,9 +10,17 @@ import {
   SVG_WIDTH,
 } from '../constants/zoo';
 import { SVG_UNIT_TO_METERS } from '../constants/zooPaths';
-import { mapPlaceMatchesFilter, toZooPlaceMarker, withCanonicalFoodAnchor } from './useMapMarkers';
+import { getVisibleMapPlaces, mapPlaceMatchesFilter, toZooPlaceMarker, withCanonicalFoodAnchor } from './useMapMarkers';
 
 const defaultRepository = createMapRepository();
+
+export async function getSearchMapPlaces(repository: MapRepository = defaultRepository) {
+  const [places, zooPlaces] = await Promise.all([
+    repository.getPlaces(),
+    repository.getZooPlaces().catch(() => []),
+  ]);
+  return getVisibleMapPlaces(places, zooPlaces);
+}
 
 function findMapPlace(id: string | null, places: MapPlace[], zooPlaces: ZooPlace[]) {
   const place = places.find((item) => item.id === id);
@@ -96,14 +104,15 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
     [destinationPlaceId, places, zooPlaces],
   );
 
-  const focusedSectionId = useMemo(() => {
-    const focusedPlace = findMapPlace(effectiveFocus, places, zooPlaces);
-    return focusedPlace?.sectionId ?? null;
-  }, [effectiveFocus, places, zooPlaces]);
+  const focusedMarker = useMemo(
+    () => findMapPlace(effectiveFocus, places, zooPlaces),
+    [effectiveFocus, places, zooPlaces],
+  );
+  const focusedSectionId = focusedMarker?.sectionId ?? null;
 
   const focusNotFound = Boolean(
     !isLoading && ((focusedSpeciesId && !speciesPlace)
-      || (focusedPlaceId && !findMapPlace(focusedPlaceId, places, zooPlaces))),
+      || (focusedPlaceId && !focusedMarker)),
   );
 
   const selectPlace = useCallback((id: string) => {

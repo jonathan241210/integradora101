@@ -263,11 +263,15 @@ describe('MapScreen', () => {
     expect(view.getByTestId('zoo-map-svg')).toBeTruthy();
   });
 
-  it('test-ca-04: el filtro Animales oculta zoo_places y Servicios los mantiene', async () => {
-    const view = await render(<LiveMap repository={restaurantRepository(facilities)} />);
+  it('mobile-007 CA-26: el filtro Servicios conserva solo los servicios y accesos visibles', async () => {
+    const landmark: ZooPlace = {
+      id: '18', name: 'Mirador', placeType: 'comun', mapX: 0.7, mapY: 0.4, isVisible: true,
+    };
+    const view = await render(<LiveMap repository={restaurantRepository([...facilities, landmark])} />);
     await waitFor(() => expect(view.getByTestId('map-marker-juan')).toBeTruthy());
     expect(view.getByTestId('map-marker-zoo-place-15')).toBeTruthy();
     expect(view.getByTestId('map-marker-zoo-place-16')).toBeTruthy();
+    expect(view.getByTestId('map-marker-zoo-place-18')).toBeTruthy();
 
     await fireEvent.press(view.getByText('Animales'));
     expect(view.getByTestId('map-marker-juan')).toBeTruthy();
@@ -276,6 +280,7 @@ describe('MapScreen', () => {
 
     await fireEvent.press(view.getByText('Servicios'));
     expect(view.queryByTestId('map-marker-juan')).toBeNull();
+    expect(view.queryByTestId('map-marker-zoo-place-18')).toBeNull();
     expect(view.getByTestId('map-marker-zoo-place-15')).toBeTruthy();
     expect(view.getByTestId('map-marker-zoo-place-16')).toBeTruthy();
   });

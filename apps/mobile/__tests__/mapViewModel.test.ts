@@ -98,6 +98,25 @@ describe('MapViewModel', () => {
     await act(() => result.current.focusSpecies('juan'));
     expect(result.current.selectedPlace?.id).toBe('juan');
   });
+
+  it('mobile-007 CA-25: enfoca un lugar remoto seleccionado en la búsqueda', async () => {
+    const place: ZooPlace = {
+      id: '90', name: 'Mirador', placeType: 'recreation',
+      isVisible: true, mapX: 0.5, mapY: 0.5, svgId: 'mirador',
+    };
+    const repository = { ...filterRepository, getZooPlaces: async () => [place] };
+    const { result } = await renderHook(() => useMapViewModel(repository));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(() => result.current.setFilter('animal'));
+    await act(() => result.current.focusPlace('zoo-place-90'));
+
+    expect(result.current.filter).toBe('all');
+    expect(result.current.selectedPlace?.id).toBe('zoo-place-90');
+    expect(result.current.focusedSectionId).toBe('mirador');
+    expect(result.current.focusNotFound).toBe(false);
+  });
+
   it('mobile-019 CA-05: ubica el recinto visitable por identificador de especie', async () => {
     const sample = { id: '80', name: 'Tigre', speciesId: '5', canReceiveVisits: true };
     const closed = { ...tiger, id: '5', animals: [{ ...sample, canReceiveVisits: false }] };

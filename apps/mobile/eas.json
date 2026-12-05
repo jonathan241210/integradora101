@@ -18,7 +18,7 @@
       "distribution": "internal",
       "environment": "preview",
       "env": {
-        "EXPO_USE_CLEARTEXT": "true"
+        "EXPO_USE_CLEARTEXT": "false"
       },
       "android": {
         "buildType": "apk"

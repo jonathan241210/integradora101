@@ -62,26 +62,29 @@ function getMarkerHitWidths(places: MapPlace[]) {
 export function mapPlaceMatchesFilter(place: MapPlace, filter: MapFilter): boolean {
   if (filter === 'all') return true;
   if (filter === 'animal') return place.kind === 'animal';
-  return place.kind === 'service' || place.kind === 'entrance' || place.kind === 'zoo_place'
-    || place.isVisitorService === true;
+  return place.kind === 'service' || place.kind === 'entrance' || place.isVisitorService === true;
+}
+
+export function getVisibleMapPlaces(places: MapPlace[], zooPlaces: ZooPlace[]): MapPlace[] {
+  const zooPlaceMarkers = zooPlaces.map(toZooPlaceMarker).filter((place) => place !== null);
+  const hasFoodMarker = zooPlaceMarkers.some((place) => place.svgId === FOOD_SERVICE_MAP_ANCHOR.svgId);
+  const alternatives = zooPlaces.filter((place) => place.isVisible && hasMapCoordinates(place));
+  const hasRestrooms = alternatives.some((place) => place.placeType === 'restroom' || isRestroom(place.name));
+  const hasEntrance = alternatives.some((place) => place.placeType === 'ticketing' || isEntrance(place.name));
+  const visiblePlaces = places.filter((place) => {
+    if (!place.visible) return false;
+    if (place.id === FOOD_SERVICE_MAP_ID) return !hasFoodMarker;
+    if (place.id === 'restrooms') return !hasRestrooms;
+    if (place.id === 'main-entrance') return !hasEntrance;
+    return true;
+  }).map(withCanonicalFoodAnchor);
+
+  return [...visiblePlaces, ...zooPlaceMarkers];
 }
 
 export function useMapMarkers(places: MapPlace[], zooPlaces: ZooPlace[], filter: MapFilter) {
   const markers = useMemo(() => {
-    const zooPlaceMarkers = zooPlaces.map(toZooPlaceMarker).filter((place) => place !== null);
-    const hasFoodMarker = zooPlaceMarkers.some((place) => place.svgId === FOOD_SERVICE_MAP_ANCHOR.svgId);
-    const alternatives = zooPlaces.filter((place) => place.isVisible && hasMapCoordinates(place));
-    const hasRestrooms = alternatives.some((place) => place.placeType === 'restroom' || isRestroom(place.name));
-    const hasEntrance = alternatives.some((place) => place.placeType === 'ticketing' || isEntrance(place.name));
-    const visiblePlaces = places.filter((place) => {
-      if (!place.visible) return false;
-      if (place.id === FOOD_SERVICE_MAP_ID) return !hasFoodMarker;
-      if (place.id === 'restrooms') return !hasRestrooms;
-      if (place.id === 'main-entrance') return !hasEntrance;
-      return true;
-    }).map(withCanonicalFoodAnchor);
-
-    const all = [...visiblePlaces, ...zooPlaceMarkers];
+    const all = getVisibleMapPlaces(places, zooPlaces);
     const animal = all.filter((place) => mapPlaceMatchesFilter(place, 'animal'));
     const service = all.filter((place) => mapPlaceMatchesFilter(place, 'service'));
     return {
