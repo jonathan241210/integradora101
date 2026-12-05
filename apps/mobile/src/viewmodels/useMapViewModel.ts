@@ -42,36 +42,42 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
   const [arrivedAtPlace, setArrivedAtPlace] = useState<MapPlace | null>(null);
   const [dismissedArrivalPlaceId, setDismissedArrivalPlaceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingZooPlaces, setIsLoadingZooPlaces] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadRevision = useRef(0);
 
   const load = useCallback(async () => {
     const revision = ++loadRevision.current;
+    const isCurrent = () => revision === loadRevision.current;
     let revalidated = false;
     setIsLoading(true);
+    setIsLoadingZooPlaces(true);
     setError(null);
-    try {
-      const [loadedPlaces, loadedSections, loadedZooPlaces, loadedPathNodes] = await Promise.all([
-        repository.getPlaces((updated) => {
-          revalidated = true;
-          if (revision === loadRevision.current) setPlaces(updated);
-        }),
-        repository.getSections(),
-        repository.getZooPlaces().catch(() => []),
-        repository.getPathNodes().catch(() => []),
-      ]);
-      if (revision !== loadRevision.current) return;
-      if (!revalidated) setPlaces(loadedPlaces);
-      setSections(loadedSections);
-      setZooPlaces(loadedZooPlaces);
-      setPathNodes(loadedPathNodes);
-    } catch (loadError: unknown) {
-      if (revision !== loadRevision.current) return;
+    const loadPlaces = repository.getPlaces((updated) => {
+      revalidated = true;
+      if (isCurrent()) setPlaces(updated);
+    }).then((loaded) => {
+      if (isCurrent() && !revalidated) setPlaces(loaded);
+    });
+    const loadSections = repository.getSections().then((loaded) => {
+      if (isCurrent()) setSections(loaded);
+    });
+    const loadZooPlaces = repository.getZooPlaces().catch(() => []).then((loaded) => {
+      if (!isCurrent()) return;
+      setZooPlaces(loaded);
+      setIsLoadingZooPlaces(false);
+    });
+    const loadPathNodes = repository.getPathNodes().catch(() => []).then((loaded) => {
+      if (isCurrent()) setPathNodes(loaded);
+    });
+    const loadBase = Promise.all([loadPlaces, loadSections]).catch((loadError: unknown) => {
+      if (!isCurrent()) return;
       console.error('Error loading map data:', loadError);
       setError('No se pudo cargar el mapa. Intenta de nuevo.');
-    } finally {
-      if (revision === loadRevision.current) setIsLoading(false);
-    }
+    }).finally(() => {
+      if (isCurrent()) setIsLoading(false);
+    });
+    await Promise.all([loadBase, loadZooPlaces, loadPathNodes]);
   }, [repository]);
 
   useEffect(() => {
@@ -79,14 +85,15 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
     return () => { loadRevision.current += 1; };
   }, [load]);
 
-  const filteredPlaces = useMemo(
-    () =>
-      places.filter(
-        (place) =>
-          place.visible && mapPlaceMatchesFilter(place, filter),
-      ),
-    [filter, places],
-  );
+  const placesByFilter = useMemo(() => {
+    const visible = places.filter((place) => place.visible);
+    return {
+      all: visible,
+      animal: visible.filter((place) => mapPlaceMatchesFilter(place, 'animal')),
+      service: visible.filter((place) => mapPlaceMatchesFilter(place, 'service')),
+    };
+  }, [places]);
+  const filteredPlaces = placesByFilter[filter];
 
   const speciesPlace = useMemo(() => focusedSpeciesId ? places.find((place) => place.visible
     && place.kind === 'animal'
@@ -112,7 +119,9 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
 
   const focusNotFound = Boolean(
     !isLoading && ((focusedSpeciesId && !speciesPlace)
-      || (focusedPlaceId && !focusedMarker)),
+      || (focusedPlaceId
+        && !(isLoadingZooPlaces && focusedPlaceId.startsWith('zoo-place-'))
+        && !focusedMarker)),
   );
 
   const selectPlace = useCallback((id: string) => {
@@ -213,6 +222,7 @@ export function useMapViewModel(repository: MapRepository = defaultRepository) {
     destinationPlace,
     arrivedAtPlace,
     isLoading,
+    isLoadingZooPlaces,
     error,
     retry: load,
     setFilter,

@@ -284,3 +284,10 @@ El gesto vive en `ScreenContainer` cuando el inicio pasa `onRefresh`. El indicad
 | CA-11 | Con caché vigente, el gesto vuelve a pedir `/news?limit=3` y `/events?limit=3` | `apiZooRepository.test.ts`, `homeNewsEvents.test.tsx` |
 
 Tocar «Misiones» en el título del inicio cambia el contenido de esa misma pantalla. «Inicio» lo devuelve. No hay deslizamiento horizontal. La tarjeta de aventura deja de intercalarse entre noticias y eventos. El detalle de una misión abierta desde ahí regresa al inicio con el panel de misiones.
+
+
+## Enmienda · Presentación de noticias y eventos
+
+- Aprobación técnica: persona solicitante, 4 de diciembre de 2026.
+- Reutilizar pantallas, tarjetas, tokens, ViewModels y repositorios actuales. Mantener los estados de carga, caché, error y reintento. El contrato público y el esquema no requieren cambios.
+- CA-03, CA-08 y CA-09 se verifican en `homeNewsEvents.test.tsx`; los mapeadores se verifican en `mappers.coverage.test.ts`.

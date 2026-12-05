@@ -104,3 +104,10 @@ Esta spec hace que el teléfono muestre el push de `api-017` en la barra del sis
 
 - Aprobación: Aprobada (funcional). Plan aprobado técnicamente. Las tasks están hechas. La verificación manual de la barra y el pull quedó confirmada.
 - Evidencia/enlaces: `apps/api/specs/017-visitor-push-notifications.md`, `apps/mobile/plan/013-visitor-push-notifications.md`, `docs/adr/0029-visitor-android-push.md`, `apps/mobile/specs/002-mobile-ui-base-visitor-journey.md` (CA-14), `apps/mobile/specs/004-visitor-account.md`, `apps/mobile/specs/010-visitor-memory-requests.md`, `docs/adr/0004-mobile-react-native.md`, `docs/adr/0012-android-distribution-channel.md`.
+
+
+## Enmienda · Preferencia inicial de noticias y eventos
+
+- Estado: Aprobada
+- Aprobación funcional: persona solicitante, 4 de diciembre de 2026.
+- En Ajustes, una cuenta nueva muestra «Noticias y eventos» activado cuando la API confirma la preferencia. Las cuentas existentes conservan la configuración recibida. La entrega de avisos requiere el permiso de Android y un token registrado. La [enmienda de api-017](../../api/specs/017-visitor-push-notifications.md#enmienda--preferencia-inicial-de-noticias-y-eventos) gobierna el valor inicial y los destinatarios.

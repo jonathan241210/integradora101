@@ -36,7 +36,7 @@ export function ForgotPasswordScreen({
           keyboardType="email-address"
         />
         {error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
-        <Button label="Enviar código" onPress={onSubmit} disabled={busy} style={styles.action} />
+        <Button label="Enviar código" onPress={onSubmit} disabled={busy} compact />
       </View>
     </ScreenContainer>
   );
@@ -44,5 +44,4 @@ export function ForgotPasswordScreen({
 
 const styles = StyleSheet.create({
   page: { padding: spacing.lg, gap: spacing.md },
-  action: { alignSelf: 'flex-start', paddingHorizontal: spacing.lg },
 });

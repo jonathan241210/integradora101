@@ -59,7 +59,7 @@ describe('mobile-011 CA-05: mapeadores de respuestas API para Mobile', () => {
       image_path: 'visita.jpg',
     })).toEqual({
       id: '1', title: 'Visita', date: '2026-11-01', time: '09:30 hrs',
-      location: 'Nicolás Bravo', description: '', imageUrls: undefined,
+      location: '', description: '', imageUrls: undefined,
     });
 
     expect(mapEventToZooEventModel({
@@ -67,7 +67,7 @@ describe('mobile-011 CA-05: mapeadores de respuestas API para Mobile', () => {
       location: 'Plaza', description: 'Descripción', image_urls: ['1.jpg', '2.jpg'],
     })).toMatchObject({ title: 'Taller', date: '2026-11-02', time: '14:00', imageUrls: undefined });
     expect(mapEventToZooEventModel({ id: 3 })).toMatchObject({
-      title: 'Evento en el Zoológico', date: '', time: '', location: 'Nicolás Bravo',
+      title: 'Evento en el Zoológico', date: '', time: '', location: '',
       description: '', imageUrls: undefined,
     });
     expect(mapEventToZooEventModel({ id: 4, image_urls: [] }).imageUrls).toBeUndefined();

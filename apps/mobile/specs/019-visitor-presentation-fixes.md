@@ -67,3 +67,8 @@ El logro «¿Ratatoskr?!» y su misión tienen la regla `species_keyword` con `r
 - Aprobación funcional registrada el 3 de diciembre de 2026, incluido el orden de alta de los eventos. En la misma revisión, la persona solicitante añadió la recuperación de la cámara, precisó el bloqueo al pasar de «Todos» a «Animales» y pidió ajustar los botones de «Mis momentos» al diseño compacto.
 - Interpretación del alcance móvil: corregir lo que la app lee y muestra de la API actual.
 - El código y las pruebas se registran en el [plan](../plan/019-visitor-presentation-fixes.md) y el [checklist](../tasks/019-visitor-presentation-fixes.md). La revisión nativa de las áreas táctiles, del rendimiento del filtro y de la vista previa de cámara queda pendiente.
+
+
+## Seguimiento en las features originales
+
+La revisión del 4 de diciembre conserva este corte como registro de las correcciones ya aprobadas y referenciadas. Las enmiendas vigentes se siguen en [mobile-002](002-mobile-ui-base-visitor-journey.md) para acciones compactas, [mobile-003](003-api-read-integration.md) para fichas y tarjetas, [mobile-004](004-visitor-account.md) para acceso y [mobile-007](007-map-location.md) para el rendimiento del mapa.

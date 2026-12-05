@@ -24,6 +24,28 @@ function isApiError(error: unknown): error is ApiError {
   return error instanceof Error && error.name === 'ApiError' && 'status' in error;
 }
 
+const PASSWORD_TRY_ANOTHER = 'Por seguridad, prueba con una contraseña diferente.';
+const COMPROMISED_PASSWORD_MESSAGES = new Set([
+  'esa contraseña no es segura. elige otra.',
+  'la contraseña apareció en una filtración de datos. elige otra.',
+  'the given password has appeared in a data leak. please choose a different password.',
+]);
+const FRAMEWORK_MESSAGE = /^(?:unauthenticated|unauthorized|forbidden|not found|too many (?:attempts|requests)|the (?:given data|selected |[a-z_]+ field)|validation\.[\w.]+)\b/i;
+
+function accountErrorMessage(message: string, status: number): string {
+  const trimmed = message.trim();
+  if (status === 422 && COMPROMISED_PASSWORD_MESSAGES.has(trimmed.toLowerCase())) {
+    return PASSWORD_TRY_ANOTHER;
+  }
+  if (!trimmed || FRAMEWORK_MESSAGE.test(trimmed)) {
+    if (status === 401) return 'Vuelve a iniciar sesión para continuar.';
+    if (status === 403) return 'No tienes permiso para realizar esta acción.';
+    if (status === 429) return 'Espera un momento antes de volver a intentarlo.';
+    return safeVisitorMessage('', status);
+  }
+  return safeVisitorMessage(trimmed, status);
+}
+
 function failure(error: unknown): AuthFailure {
   if (!isApiError(error) || error.status === 0) {
     return { ok: false, status: 0, message: OFFLINE_MESSAGE };
@@ -35,13 +57,13 @@ function failure(error: unknown): AuthFailure {
   const fieldErrors = rawStatus === 422 && error.errors
     ? Object.fromEntries(Object.entries(error.errors).flatMap(([field, messages]) => {
         const message = Array.isArray(messages) ? messages.find((value) => typeof value === 'string') : undefined;
-        return message === undefined ? [] : [[field, safeVisitorMessage(message, rawStatus)]];
+        return message === undefined ? [] : [[field, accountErrorMessage(message, rawStatus)]];
       }))
     : undefined;
   return {
     ok: false,
     status,
-    message: safeVisitorMessage(error.message, rawStatus),
+    message: accountErrorMessage(error.message, rawStatus),
     code: error.code === 'email_not_verified' ? 'email_not_verified' : undefined,
     retryAfterSeconds: error.retryAfterSeconds,
     ...(fieldErrors ? { fieldErrors } : {}),

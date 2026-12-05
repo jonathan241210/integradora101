@@ -99,3 +99,8 @@ Alcance y plan aprobados por la persona solicitante. Implementación autorizada 
 - [ ] **T-29** (CA-14) Comprobar recepción, navegación y actualización de Inicio en un teléfono con el APK de pruebas.
 
 Evidencia del 2026-11-24: 68 suites y 435 pruebas móviles en verde. La exportación Android de Expo terminó correctamente. El chequeo de tipos reporta cinco errores previos en mapa y realidad aumentada.
+
+
+## Enmienda · Preferencia inicial de noticias y eventos
+
+- [ ] CA-04 y CA-05. Tras implementar la enmienda de api-017, verificar que Ajustes refleja la preferencia activa de cuentas nuevas, respeta las preferencias existentes y registra el dispositivo solo con permiso.

@@ -97,6 +97,37 @@ describe('Repositorio HTTP de la cuenta', () => {
     expect(failed).toMatchObject({ ok: false, status: 0, message: 'Sin conexión' });
   });
 
+  it('mobile-004 CA-04 y CA-07: suaviza el rechazo de una contraseña filtrada', async () => {
+    const rejected = 'Esa contraseña no es segura. Elige otra.';
+    const repository = createHttpAuthRepository({
+      baseUrl: 'https://api.pruebas.invalid',
+      storage: createMemoryTokenStorage(),
+      fetchImpl: jest.fn(async () => jsonResponse(422, {
+        message: rejected,
+        errors: { password: [rejected] },
+      })),
+    });
+    expect(await repository.resetPassword(profile.email, '123456', 'letras123')).toMatchObject({
+      ok: false,
+      message: 'Por seguridad, prueba con una contraseña diferente.',
+      fieldErrors: { password: 'Por seguridad, prueba con una contraseña diferente.' },
+    });
+  });
+
+  it.each([
+    [401, 'Unauthenticated.', 'Vuelve a iniciar sesión para continuar.'],
+    [403, 'Forbidden.', 'No tienes permiso para realizar esta acción.'],
+    [429, 'Too Many Requests.', 'Espera un momento antes de volver a intentarlo.'],
+    [422, 'The code field is required.', 'No pudimos completar la acción. Intenta de nuevo.'],
+  ])('mobile-004 CA-04 y CA-07: localiza el error HTTP %i de respaldo', async (status, message, expected) => {
+    const repository = createHttpAuthRepository({
+      baseUrl: 'https://api.pruebas.invalid',
+      storage: createMemoryTokenStorage(),
+      fetchImpl: jest.fn(async () => jsonResponse(status, { message })),
+    });
+    expect(await repository.login(profile.email, 'letras123')).toMatchObject({ ok: false, message: expected });
+  });
+
   it('CA-04: el login no muestra un error SQL del servidor', async () => {
     const fetchImpl = jest.fn(async () => jsonResponse(500, {
       message: 'SQLSTATE[22007]: Invalid datetime format: 1292 Incorrect datetime value',

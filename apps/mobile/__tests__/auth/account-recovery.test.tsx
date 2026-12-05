@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import RegisterRoute from '../../src/app/(auth)/register';
 import VerifyEmailRoute from '../../src/app/(auth)/verify-email';
 import ForgotPasswordRoute from '../../src/app/(auth)/forgot-password';
@@ -8,15 +9,17 @@ import AccountSettingsRoute from '../../src/app/(tabs)/account-settings';
 import ChangePasswordRoute from '../../src/app/(tabs)/change-password';
 import DeleteAccountRoute from '../../src/app/(tabs)/delete-account';
 import { authRepository } from '../../src/repositories/mockAuthRepository';
+import type { AuthFailure } from '../../src/repositories/authRepository';
 import { accountSession } from '../../src/session/accountSession';
 import { tokenStorage } from '../../src/services/tokenStorage';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
 const mockParams: { email?: string } = {};
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack }),
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -59,12 +62,28 @@ describe('Cuenta visitante, corte 2', () => {
   beforeEach(async () => {
     mockPush.mockClear();
     mockReplace.mockClear();
+    mockBack.mockClear();
     delete mockParams.email;
     await accountSession.resetForTests();
   });
 
-  it('mobile-019 CA-01: valida los datos y la contraseña antes del avatar y vuelve al campo rechazado', async () => {
+  it.each([['android', 'username-new'], ['ios', 'username']] as const)(
+    'mobile-004 CA-03: identifica el correo de una cuenta nueva en %s',
+    async (platform, expected) => {
+      const os = jest.replaceProperty(Platform, 'OS', platform);
+      try {
+        const view = await render(<RegisterRoute />);
+        expect(view.getByLabelText('Correo electrónico').props.autoComplete).toBe(expected);
+        await view.unmount();
+      } finally {
+        os.restore();
+      }
+    },
+  );
+
+  it('mobile-019 CA-01 y mobile-004 CA-03, CA-04, CA-07 y CA-09: valida los datos y la contraseña antes del avatar y vuelve al campo rechazado', async () => {
     const register = await render(<RegisterRoute />);
+    expect(register.getByLabelText('Correo electrónico').props.autoComplete).toMatch(/^username(?:-new)?$/);
     const next = () => fireEvent.press(register.getByRole('button', { name: 'Siguiente' }));
     await fireEvent.changeText(register.getByLabelText('Nombre'), 'Ana');
     await fireEvent.changeText(register.getByLabelText('Apodo'), 'a'.repeat(101));
@@ -73,11 +92,14 @@ describe('Cuenta visitante, corte 2', () => {
     expect(register.getByText('Escribe un apodo de hasta 100 caracteres.')).toBeTruthy();
     await fireEvent.changeText(register.getByLabelText('Apodo'), 'Anita');
     await next();
+    expect(register.getByLabelText('Contraseña').props.autoComplete).toBe('new-password');
+    expect(register.getByLabelText('Confirmar contraseña').props.autoComplete).toBe('new-password');
+    expect(register.getByText(/8 caracteres, con una letra y un número/)).toBeTruthy();
     await fireEvent.changeText(register.getByLabelText('Contraseña'), 'sololetras');
     await fireEvent.changeText(register.getByLabelText('Confirmar contraseña'), 'sololetras');
     await next();
     expect(register.getByText('Tu acceso')).toBeTruthy();
-    expect(register.getByText(/8 caracteres, con letras y números/)).toBeTruthy();
+    expect(register.getByText(/8 caracteres, con una letra y un número/)).toBeTruthy();
     expect(register.queryByRole('button', { name: 'Avatar Jaguar' })).toBeNull();
     await fireEvent.changeText(register.getByLabelText('Contraseña'), 'válida123');
     await fireEvent.changeText(register.getByLabelText('Confirmar contraseña'), 'válida123');
@@ -86,11 +108,11 @@ describe('Cuenta visitante, corte 2', () => {
     await next();
     await fireEvent.press(register.getByRole('button', { name: 'Avatar Jaguar' }));
     const submit = jest.spyOn(accountSession, 'register').mockResolvedValueOnce({
-      ok: false, status: 422, message: 'Error de validación.', fieldErrors: { password: 'Esa contraseña no es segura. Elige otra.' },
+      ok: false, status: 422, message: 'Error de validación.', fieldErrors: { password: 'Por seguridad, prueba con una contraseña diferente.' },
     });
     try {
       await fireEvent.press(register.getByRole('button', { name: 'Crear cuenta' }));
-      expect(await register.findByText('Esa contraseña no es segura. Elige otra.')).toBeTruthy();
+      expect(await register.findByText('Por seguridad, prueba con una contraseña diferente.')).toBeTruthy();
       expect(register.getByLabelText('Contraseña').props.value).toBe('válida123');
       expect(mockReplace).not.toHaveBeenCalled();
     } finally {
@@ -221,7 +243,7 @@ describe('Cuenta visitante, corte 2', () => {
     await fireEvent.changeText(reset.getByLabelText('Nueva contraseña'), 'sololetras');
     await fireEvent.changeText(reset.getByLabelText('Confirmar contraseña'), 'sololetras');
     await fireEvent.press(reset.getByRole('button', { name: 'Restablecer contraseña' }));
-    expect(reset.getByText(/8 caracteres, con letras y números/)).toBeTruthy();
+    expect(reset.getByText(/8 caracteres, con una letra y un número/)).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
     await fireEvent.changeText(reset.getByLabelText('Nueva contraseña'), 'nueva123');
     await fireEvent.changeText(reset.getByLabelText('Confirmar contraseña'), 'nueva123');
@@ -231,6 +253,42 @@ describe('Cuenta visitante, corte 2', () => {
     expect(failed.ok).toBe(false);
     const entered = await accountSession.login('correo@ejemplo.com', 'nueva123');
     expect(entered.ok).toBe(true);
+  });
+
+  const resetFailures: Array<[string, Pick<AuthFailure, 'message' | 'fieldErrors'>]> = [
+    ['Por seguridad, prueba con una contraseña diferente.', {
+      message: 'Revisa el formulario.',
+      fieldErrors: { password: 'Por seguridad, prueba con una contraseña diferente.' },
+    }],
+    ['El código ya venció. Pide otro.', {
+      message: 'Revisa el formulario.',
+      fieldErrors: { code: 'El código ya venció. Pide otro.' },
+    }],
+    ['Intenta de nuevo en unos minutos.', { message: 'Intenta de nuevo en unos minutos.' }],
+  ];
+
+  it.each(resetFailures)('mobile-004 CA-07: recuperación muestra %s y conserva el formulario', async (message, failure) => {
+    mockParams.email = 'correo@ejemplo.com';
+    const reset = jest.spyOn(accountSession, 'resetPassword').mockResolvedValueOnce({ ok: false, status: 422, ...failure });
+    try {
+      const view = await render(<ResetPasswordRoute />);
+      await fireEvent.changeText(view.getByLabelText('Código'), '654321');
+      await fireEvent.changeText(view.getByLabelText('Nueva contraseña'), 'válida123');
+      await fireEvent.changeText(view.getByLabelText('Confirmar contraseña'), 'válida123');
+      await fireEvent.press(view.getByRole('button', { name: 'Restablecer contraseña' }));
+      expect(await view.findByText(message)).toBeTruthy();
+      expect(view.getByLabelText('Código').props.value).toBe('654321');
+      expect(mockReplace).not.toHaveBeenCalled();
+    } finally {
+      reset.mockRestore();
+    }
+  });
+
+  it('mobile-004 CA-07: el enlace directo sin correo permite regresar a solicitar un código', async () => {
+    const view = await render(<ResetPasswordRoute />);
+    expect(view.getByText('Escribe el código de 6 dígitos enviado a tu correo.')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Volver a solicitar el código' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it('test-ca-08-profile-patch: la edición guarda apodo, nombre y avatar', async () => {
@@ -268,9 +326,36 @@ describe('Cuenta visitante, corte 2', () => {
     await fireEvent.changeText(screen.getByLabelText('Nueva contraseña'), 'sololetras');
     await fireEvent.changeText(screen.getByLabelText('Confirmar contraseña'), 'sololetras');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar contraseña' }));
-    expect(screen.getByText(/al menos 8 caracteres, con letras y números/)).toBeTruthy();
+    expect(screen.getByText(/al menos 8 caracteres, con una letra y un número/)).toBeTruthy();
     expect(change).not.toHaveBeenCalled();
     change.mockRestore();
+  });
+
+  const changeFailures: Array<[string, Pick<AuthFailure, 'message' | 'fieldErrors'>]> = [
+    ['La contraseña actual no coincide.', {
+      message: 'Revisa el formulario.', fieldErrors: { current_password: 'La contraseña actual no coincide.' },
+    }],
+    ['Por seguridad, prueba con una contraseña diferente.', {
+      message: 'Revisa el formulario.', fieldErrors: { password: 'Por seguridad, prueba con una contraseña diferente.' },
+    }],
+    ['Intenta de nuevo en unos minutos.', { message: 'Intenta de nuevo en unos minutos.' }],
+  ];
+
+  it.each(changeFailures)('mobile-004 CA-09: cambio de contraseña muestra %s', async (message, failure) => {
+    await accountSession.login('correo@ejemplo.com', 'secreta');
+    const change = jest.spyOn(accountSession, 'changePassword').mockResolvedValueOnce({ ok: false, status: 422, ...failure });
+    try {
+      const view = await render(<ChangePasswordRoute />);
+      await fireEvent.changeText(view.getByLabelText('Contraseña actual'), 'secreta');
+      await fireEvent.changeText(view.getByLabelText('Nueva contraseña'), 'válida123');
+      await fireEvent.changeText(view.getByLabelText('Confirmar contraseña'), 'válida123');
+      await fireEvent.press(view.getByRole('button', { name: 'Guardar contraseña' }));
+      expect(await view.findByText(message)).toBeTruthy();
+      expect(view.queryByText('Contraseña actualizada.')).toBeNull();
+      expect(accountSession.getStatus()).toBe('authenticated');
+    } finally {
+      change.mockRestore();
+    }
   });
 
   it('test-ca-10-delete-account: el borrado limpia los tokens y vuelve al login', async () => {

@@ -211,7 +211,7 @@ export function mapEventToZooEventModel(item: ApiEventResponse): ZooEvent {
   const title = item.name || item.title || 'Evento en el Zoológico';
   const date = item.date || item.start_date || '';
   const time = item.time || (item.start_time ? `${item.start_time.substring(0, 5)} hrs` : '');
-  const location = item.location || 'Nicolás Bravo';
+  const location = item.location?.trim() || '';
   const description = item.description || '';
 
   const imageUrls = usableImageList(item);

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, BackButton, Button, ScreenContainer, TextField } from '../components/ui';
 import { spacing } from '../theme/tokens';
+import { PASSWORD_REQUIREMENTS } from '../viewmodels/authForm';
 
 interface ResetPasswordScreenProps {
   email: string;
@@ -40,9 +41,10 @@ export function ResetPasswordScreen({
         </AppText>
         <TextField label="Código" value={code} onChangeText={onCodeChange} keyboardType="number-pad" maxLength={6} placeholder="000000" />
         <TextField label="Nueva contraseña" value={password} onChangeText={onPasswordChange} secureTextEntry />
+        {error !== PASSWORD_REQUIREMENTS ? <AppText variant="small" color="textMuted">{PASSWORD_REQUIREMENTS}</AppText> : null}
         <TextField label="Confirmar contraseña" value={confirmation} onChangeText={onConfirmationChange} secureTextEntry />
         {error ? <AppText variant="small" color="danger" accessibilityLiveRegion="polite">{error}</AppText> : null}
-        <Button label="Restablecer contraseña" onPress={onSubmit} disabled={busy} style={styles.action} />
+        <Button label="Restablecer contraseña" onPress={onSubmit} disabled={busy} compact />
       </View>
     </ScreenContainer>
   );
@@ -50,5 +52,4 @@ export function ResetPasswordScreen({
 
 const styles = StyleSheet.create({
   page: { padding: spacing.lg, gap: spacing.md },
-  action: { alignSelf: 'flex-start', paddingHorizontal: spacing.lg },
 });

@@ -11,6 +11,7 @@ interface HighlightNewsCardProps {
 }
 
 export function HighlightNewsCard({ news, onPress }: HighlightNewsCardProps) {
+  const details = [news.category, news.date].filter(Boolean).join(' • ');
   return (
     <TouchableOpacity
       style={styles.card}
@@ -24,11 +25,12 @@ export function HighlightNewsCard({ news, onPress }: HighlightNewsCardProps) {
         tint={colors.primary}
         style={styles.image}
       />
-      {news.date ? <Text style={styles.date}>{news.date}</Text> : null}
+
       <View style={styles.titleRow}>
         <Text style={styles.title}>{news.title}</Text>
         {onPress ? <Icon name="chevron-forward" size={18} color={colors.secondary} /> : null}
       </View>
+      {details ? <Text style={styles.details}>{details}</Text> : null}
       {news.body ? <Text style={styles.body}>{news.body}</Text> : null}
     </TouchableOpacity>
   );
@@ -51,7 +53,7 @@ const styles = StyleSheet.create({
     height: 140,
     marginBottom: spacing.sm,
   },
-  date: {
+  details: {
     fontSize: 12,
     color: colors.textMuted,
     marginBottom: 4,

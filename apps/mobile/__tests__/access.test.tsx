@@ -54,7 +54,7 @@ describe('Acceso visual del visitante', () => {
     expect(nextGateRoute('bootstrapping', false)).toBeNull();
   });
 
-  it('abre todas las acciones de Ajustes y mantiene Cerrar sesión como un botón compacto', async () => {
+  it('mobile-019 CA-06: abre todas las acciones de Ajustes y mantiene Cerrar sesión como un botón compacto', async () => {
     await accountSession.login('correo@ejemplo.com', 'secreta');
     const screen = await render(<SettingsRoute />);
     for (const [label, route] of [
@@ -71,7 +71,7 @@ describe('Acceso visual del visitante', () => {
     await fireEvent(screen.getByLabelText('Cámara'), 'valueChange', true);
     await fireEvent(screen.getByLabelText('Ubicación'), 'valueChange', true);
     const logout = screen.getByRole('button', { name: 'Cerrar sesión' });
-    expect(StyleSheet.flatten(logout.props.style)).toMatchObject({ minHeight: 48, alignSelf: 'flex-start' });
+    expect(StyleSheet.flatten(logout.props.style)).toMatchObject({ minHeight: 48, alignSelf: 'center' });
     await fireEvent.press(logout);
     expect(mockReplace).toHaveBeenCalledWith('/login');
     expect(accountSession.getStatus()).toBe('guest');

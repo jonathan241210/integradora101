@@ -35,3 +35,8 @@
 - Los 41 archivos medidos por CI alcanzaron 90 % en cada métrica aplicable. La medición extendida instrumentó 183 archivos con código, excluidos los datos y mocks de demostración. En 79 de esos archivos aún existe alguna métrica individual por debajo de 85 %.
 - La medición extendida se ejecutó desde la raíz con `npm.cmd run test:coverage --workspace mobile -- --runInBand --watch=false --silent --collectCoverageFrom=src/**/*.ts --collectCoverageFrom=src/**/*.tsx --collectCoverageFrom=!src/data/** --collectCoverageFrom=!src/mocks/** --coverageDirectory=coverage/review-full`. Los informes HTML están en `apps/mobile/coverage/index.html` y `apps/mobile/coverage/review-full/index.html`.
 - La verificación de T-08 en un dispositivo Android sigue pendiente. Las pruebas automatizadas verifican los filtros, la estabilidad del plano y el ciclo de vida de la cámara con adaptadores simulados.
+
+
+## Seguimiento del rendimiento de Mapa
+
+La medición y las tareas pendientes de CA-09 continúan en el [checklist de mobile-007](007-map-location.md).

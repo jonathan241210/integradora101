@@ -74,7 +74,7 @@ describe('Map V2.2 — Controles Interactivos de Zoom, Desplazamiento y Centrado
     expect(clampPan(45, -60, 2, layout)).toEqual({ panX: 45, panY: -60 });
   });
 
-  it('mobile-017 CA-14: ancla el gesto de dos dedos, acota la escala y continúa con un dedo', async () => {
+  it.each([false, true])('mobile-017 CA-14: desplaza y acerca con gestos mientras el estado de carga es %s', async (isLoading) => {
     const responder = jest.spyOn(PanResponder, 'create');
     const closeDetail = jest.fn();
     try {
@@ -87,7 +87,7 @@ describe('Map V2.2 — Controles Interactivos de Zoom, Desplazamiento y Centrado
           focusedSectionId={null}
           focusedPlaceId={null}
           focusNotFound={false}
-          isLoading={false}
+          isLoading={isLoading}
           error={null}
           onFilterChange={noop}
           onSelectPlace={noop}

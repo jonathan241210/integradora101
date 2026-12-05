@@ -385,3 +385,16 @@ Permitir buscar animales y servicios/lugares desde la búsqueda, y hacer que el 
 
 - **RN-22 (Búsqueda sin lógica en vista):** La vista de búsqueda recibe resultados y callbacks; la carga/filtrado vive en ruta/ViewModel/repositorios.
 - **RN-23 (Compatibilidad de foco):** El foco del mapa debe aceptar IDs de `MapPlace` y `zoo-place-{id}` sin mostrar error falso.
+
+## Enmienda · Carga progresiva y respuesta de los filtros
+
+- Estado: Aprobada
+- Aprobación funcional: persona solicitante, 4 de diciembre de 2026.
+- **CA-21 a CA-23.** Al entrar a Mapa, se muestran el plano y los marcadores disponibles sin esperas por los nodos de navegación. Con caché se usan los recintos disponibles durante la actualización. Sin caché se indica que los recintos aún se cargan. Los datos tardíos no restauran un filtro anterior ni cambian por sí solos la selección.
+- **CA-15, CA-16 y CA-21.** El aviso de carga permanece visible sin interceptar gestos ni toques. Durante la carga se puede desplazar y acercar el plano, cambiar el filtro y seleccionar los marcadores que ya estén disponibles.
+- **CA-02 y mobile-019 CA-09.** Cambiar entre «Todo», «Animales» y «Servicios» usa los datos ya cargados y mantiene el plano base montado. Se comprueban los marcadores visibles y táctiles, los gestos, las rutas y el acceso sin red. La comparación de tiempos registra primera entrada, reapertura con la app abierta y cambio de filtro con los datos cargados. Se compara en el mismo Android bajo condiciones equivalentes.
+- **CA-04, CA-25 y CA-26.** Mientras llegan los lugares remotos, «Todo» y «Servicios» omiten el mensaje de filtro vacío. «Animales» queda disponible en cuanto cargan los recintos. El foco de un lugar remoto espera esa lectura antes de mostrar que el destino no existe.
+
+### Referencia inicial en Android · 4 de diciembre de 2026
+
+APK instalado `1.0.0` (`versionCode=1`) con la aplicación ya abierta. Se muestreó el área visible del plano tras cada toque mediante ADB. De tres intentos de «Todo» a «Animales», una transición visual distinguible quedó entre 1.60 y 2.64 s. Las otras dos se descartaron porque el recorte no mostró un cambio suficiente. En dos reaperturas desde Home, el plano visible coincidió con el estado final entre 3.66 y 4.71 s la primera vez y dentro de 0.58 s la segunda. No se borró la caché, no se verificó el estado interno del repositorio y el muestreo no mide el instante exacto en que los gestos se vuelven utilizables. Estos tiempos pertenecen al APK anterior y se usarán como referencia provisional.

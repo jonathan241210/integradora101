@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { MapRepository } from '../src/repositories';
 import { MOCK_MAP_PLACES, MOCK_MAP_SECTIONS } from '../src/mocks/zoo';
 import { useMapViewModel } from '../src/viewmodels/useMapViewModel';
-import type { MapPlace, ZooPlace } from '../src/models';
+import type { MapPlace, PathNode, ZooPlace } from '../src/models';
 
 const tiger = MOCK_MAP_PLACES.find((place) => place.id === 'juan')!;
 const restrooms = MOCK_MAP_PLACES.find((place) => place.id === 'restrooms')!;
@@ -43,9 +43,59 @@ function createFlakyRepository(): MapRepository {
 }
 
 describe('MapViewModel', () => {
+  it('mobile-007 CA-25: espera los servicios antes de señalar un destino inexistente', async () => {
+    let resolveServices!: (places: ZooPlace[]) => void;
+    const service: ZooPlace = { id: '90', name: 'Bebedero', placeType: 'servicios', isVisible: true, mapX: 0.5, mapY: 0.5 };
+    const repository = {
+      ...filterRepository,
+      getZooPlaces: () => new Promise<ZooPlace[]>((resolve) => { resolveServices = resolve; }),
+    };
+    const { result } = await renderHook(() => useMapViewModel(repository));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(() => result.current.focusPlace('zoo-place-90'));
+    expect(result.current.focusNotFound).toBe(false);
+    await act(() => resolveServices([service]));
+    expect(result.current.selectedPlace?.name).toBe('Bebedero');
+    await act(() => result.current.focusPlace('zoo-place-91'));
+    expect(result.current.focusNotFound).toBe(true);
+  });
+
+  it('mobile-007 CA-21, CA-22 y CA-23: muestra recintos mientras servicios y senderos siguen pendientes', async () => {
+    let resolvePaths!: (paths: PathNode[]) => void;
+    let resolveServices!: (places: ZooPlace[]) => void;
+    const repository = {
+      ...filterRepository,
+      getPlaces: jest.fn(filterRepository.getPlaces),
+      getPathNodes: () => new Promise<PathNode[]>((resolve) => { resolvePaths = resolve; }),
+      getZooPlaces: () => new Promise<ZooPlace[]>((resolve) => { resolveServices = resolve; }),
+    };
+    const { result } = await renderHook(() => useMapViewModel(repository));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.filteredPlaces).toEqual([tiger, restrooms]);
+    const initial = result.current.filteredPlaces;
+    await act(() => result.current.setFilter('animal'));
+    await act(() => result.current.selectPlace(tiger.id));
+    const service: ZooPlace = { id: '90', name: 'Bebedero', placeType: 'servicios', isVisible: true, mapX: 0.5, mapY: 0.5 };
+    await act(() => {
+      resolveServices([service]);
+      resolvePaths([]);
+    });
+    expect(result.current.zooPlaces).toEqual([service]);
+    expect(result.current.filteredPlaces).toEqual([tiger]);
+    expect(result.current.selectedPlace?.id).toBe(tiger.id);
+    await act(() => result.current.setFilter('all'));
+    expect(result.current.filteredPlaces).toBe(initial);
+    expect(repository.getPlaces).toHaveBeenCalledTimes(1);
+  });
+
   it('prioriza la actualización vigente sobre una lectura anterior que terminó tarde', async () => {
     let receiveOld!: (places: MapPlace[]) => void;
     let resolveOld!: (places: MapPlace[]) => void;
+    let resolveOldSections!: (sections: typeof MOCK_MAP_SECTIONS) => void;
+    let resolveOldServices!: (places: ZooPlace[]) => void;
+    let resolveOldPaths!: (paths: PathNode[]) => void;
+    const service: ZooPlace = { id: '90', name: 'Bebedero', placeType: 'servicios', isVisible: true, mapX: 0.5, mapY: 0.5 };
+    const path: PathNode = { id: '80', nodeType: 'paso' };
     const getPlaces = jest.fn<ReturnType<MapRepository['getPlaces']>, Parameters<MapRepository['getPlaces']>>().mockImplementationOnce((update) => {
       receiveOld = update!;
       return new Promise((resolve) => { resolveOld = resolve; });
@@ -53,15 +103,30 @@ describe('MapViewModel', () => {
       update?.([restrooms]);
       return [tiger];
     });
-    const repository = { ...filterRepository, getPlaces };
+    const repository: MapRepository = {
+      ...filterRepository,
+      getPlaces,
+      getSections: jest.fn(filterRepository.getSections)
+        .mockImplementationOnce(() => new Promise((resolve) => { resolveOldSections = resolve; })),
+      getZooPlaces: jest.fn(() => Promise.resolve([service]))
+        .mockImplementationOnce(() => new Promise((resolve) => { resolveOldServices = resolve; })),
+      getPathNodes: jest.fn(() => Promise.resolve([path]))
+        .mockImplementationOnce(() => new Promise((resolve) => { resolveOldPaths = resolve; })),
+    };
     const { result } = await renderHook(() => useMapViewModel(repository));
     await act(async () => { await result.current.retry(); });
     expect(result.current.places).toEqual([restrooms]);
     await act(async () => {
       receiveOld([tiger]);
       resolveOld([tiger]);
+      resolveOldSections([]);
+      resolveOldServices([]);
+      resolveOldPaths([]);
     });
     expect(result.current.places).toEqual([restrooms]);
+    expect(result.current.sections).toEqual(MOCK_MAP_SECTIONS);
+    expect(result.current.zooPlaces).toEqual([service]);
+    expect(result.current.pathNodes).toEqual([path]);
   });
 
   it('descarta el error tardío al reintentar y permite seleccionar un servicio remoto', async () => {

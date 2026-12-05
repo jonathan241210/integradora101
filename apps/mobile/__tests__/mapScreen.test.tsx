@@ -79,6 +79,35 @@ function restaurantRepository(zooPlaces: ZooPlace[]): MapRepository {
 }
 
 describe('MapScreen', () => {
+  it('mobile-007 CA-21: conserva los filtros y admite toques en el mapa durante la carga', async () => {
+    let finishPlaces!: (places: MapPlace[]) => void;
+    let finishSections!: (sections: typeof MOCK_MAP_SECTIONS) => void;
+    const repository: MapRepository = {
+      ...emptyRepository,
+      getPlaces: () => new Promise((resolve) => { finishPlaces = resolve; }),
+      getSections: () => new Promise((resolve) => { finishSections = resolve; }),
+    };
+    const map = await render(<LiveMap repository={repository} />);
+
+    expect(map.getByTestId('map-loading-notice').props.pointerEvents).toBe('none');
+    expect(map.queryByTestId('map-marker-juan')).toBeNull();
+    await fireEvent.press(map.getByRole('button', { name: 'Acercar mapa' }));
+    expect(map.getByText('2.7x')).toBeTruthy();
+    await fireEvent.press(map.getByRole('button', { name: 'Animales' }));
+    expect(map.getByRole('button', { name: 'Animales' }).props.accessibilityState.selected).toBe(true);
+
+    await act(() => finishPlaces([tiger]));
+    expect(map.getByTestId('map-loading-notice')).toBeTruthy();
+    await fireEvent.press(map.getByTestId('map-marker-juan'));
+    expect(map.getByTestId('map-marker-juan').props.accessibilityState.selected).toBe(true);
+    expect(map.getByRole('button', { name: 'Ver detalles' })).toBeTruthy();
+
+    await act(() => finishSections(MOCK_MAP_SECTIONS));
+    expect(map.queryByTestId('map-loading-notice')).toBeNull();
+    expect(map.getByRole('button', { name: 'Animales' }).props.accessibilityState.selected).toBe(true);
+    expect(map.getByTestId('map-marker-juan').props.accessibilityState.selected).toBe(true);
+  });
+
   it('mobile-019 CA-09: mantiene el plano al alternar filtros y excluye servicios de Animales', async () => {
     const repository = restaurantRepository([...facilities, food]);
     const load = jest.spyOn(repository, 'getPlaces');
@@ -291,6 +320,28 @@ describe('MapScreen', () => {
     await waitFor(() => expect(view.getByText('No hay puntos para este filtro')).toBeTruthy());
     expect(view.getByText('Prueba con otro filtro para ver los puntos disponibles.')).toBeTruthy();
     expect(view.getByTestId('zoo-map-svg')).toBeTruthy();
+  });
+
+  it('mobile-007 CA-04 y CA-26: solo declara vacío un filtro cuando terminaron sus lecturas', async () => {
+    let finishServices!: (places: ZooPlace[]) => void;
+    const repository: MapRepository = {
+      ...emptyRepository,
+      getZooPlaces: () => new Promise((resolve) => { finishServices = resolve; }),
+    };
+    const view = await render(<LiveMap repository={repository} />);
+    const emptyNotice = 'No hay puntos para este filtro';
+
+    await waitFor(() => expect(view.queryByText(/Cargando mapa/)).toBeNull());
+    expect(view.getByTestId('zoo-map-svg')).toBeTruthy();
+    expect(view.queryByText(emptyNotice)).toBeNull();
+    await fireEvent.press(view.getByText('Animales'));
+    expect(view.getByText(emptyNotice)).toBeTruthy();
+    await fireEvent.press(view.getByText('Servicios'));
+    expect(view.queryByText(emptyNotice)).toBeNull();
+
+    await act(() => finishServices(facilities));
+    expect(view.getByTestId('map-marker-zoo-place-15')).toBeTruthy();
+    expect(view.queryByText(emptyNotice)).toBeNull();
   });
 
   it('test-ca-05: enfoca el marcador y la sección del destino desde la búsqueda', async () => {

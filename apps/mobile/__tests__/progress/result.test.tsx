@@ -53,7 +53,7 @@ describe('test-ca-07-progress-result-screens', () => {
     );
     expect(view.getByText('Ver Tigre de Bengala')).toBeTruthy();
     const crocodile = view.getByRole('button', { name: 'Ver Cocodrilo de pantano de Morelet' });
-    expect(StyleSheet.flatten(crocodile.props.style)).toMatchObject({ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48 });
+    expect(StyleSheet.flatten(crocodile.props.style)).toMatchObject({ alignSelf: 'center', maxWidth: '100%', minHeight: 48 });
     const label = view.getByText('Ver Cocodrilo de pantano de Morelet');
     expect(label.props.numberOfLines).toBeUndefined();
     expect(view.queryByText(/^Ver\s*$/)).toBeNull();

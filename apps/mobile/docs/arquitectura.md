@@ -92,6 +92,8 @@ Cuando hay datos en caché válidos se retornan inmediatamente; si la red falla 
 Las pantallas manejan 5 estados de presentación: carga (`loading`), éxito (`success`), error con reintento accesible (`error`), datos vacíos (`empty`) y modo sin conexión (`offline`).
 La autoridad de datos de negocio reside en el servidor/API Laravel.
 
+La [enmienda de contenido público](../specs/003-api-read-integration.md#enmienda--presentación-de-noticias-y-eventos) alinea la jerarquía de noticias y eventos en Inicio y en el detalle. En la [enmienda de cuenta](../specs/004-visitor-account.md#enmienda--mensajes-y-autocompletado), los campos de registro e inicio de sesión indican al sistema cómo autocompletar las credenciales. El repositorio HTTP de cuenta adapta los mensajes de rechazo que reconoce y ofrece un respaldo en español para errores comunes de la API. Laravel conserva las reglas de contraseña.
+
 La [corrección mobile-019](../specs/019-visitor-presentation-fixes.md) comparte el catálogo visible entre Inicio, Colección y Perfil. Deslizar hacia abajo en Colección vuelve a consultar el catálogo y el progreso. Las fotos de especie y la ficha reutilizan las fuentes públicas, incluida la foto de ejemplar servida desde `/storage/animals/{id}/`. Inicio muestra hasta tres eventos vigentes en orden descendente de ID como aproximación al alta más reciente.
 
 La cámara de Escanear y Descubrir se libera al salir de la pantalla, poner la app en segundo plano o pasar al código manual. Si la vista previa falla o no confirma su inicio, la pantalla ofrece reintentar o escribir el código. El mapa mantiene el plano canónico por debajo de los marcadores que cambian con cada filtro.

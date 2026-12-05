@@ -2,6 +2,8 @@ import React from 'react';
 import { EventDetailScreen } from '../src/screens/EventDetailScreen';
 import { act, cleanup, fireEvent, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { EventCard } from '../src/components/ui/EventCard';
+import { HighlightNewsCard } from '../src/components/ui/HighlightNewsCard';
 import { NewsDetailScreen } from '../src/screens/NewsDetailScreen';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { PORTAL_LEAVE_MESSAGE, PORTAL_MISSING_MESSAGE, resolvePortalPage } from '../src/navigation/portal';
@@ -186,15 +188,39 @@ describe('mobile-003 enmienda de inicio', () => {
     expect(view.queryByText(/Fin ·/)).toBeNull();
   });
 
-  it('CA-09: presenta la categoría, la vigencia y el resumen si no hay texto completo', async () => {
+  it('mobile-003 CA-03 y CA-09: presenta categoría, publicación, vigencia y resumen con encabezados', async () => {
     const item = mapNewsToModel({
       id: 26, title: 'Aviso', category: 'Actividades', published_date: '2026-12-04',
       start_date: '2026-12-05', end_date: '2026-12-06', description: 'Consulta la cartelera.',
     });
     const view = await render(<NewsDetailScreen news={item} onBackPress={jest.fn()} />);
-    expect(view.getByText('Actividades · 4 de diciembre de 2026')).toBeTruthy();
+    expect(view.getByText('Categoría')).toBeTruthy();
+    expect(view.getByText('Actividades')).toBeTruthy();
+    expect(view.getByText('Fecha de publicación')).toBeTruthy();
+    expect(view.getByText('4 de diciembre de 2026')).toBeTruthy();
+    expect(view.getByText('Vigencia')).toBeTruthy();
+    expect(view.getByText('Acerca de la noticia')).toBeTruthy();
     expect(view.getByText('Vigente del 5 de diciembre de 2026 al 6 de diciembre de 2026')).toBeTruthy();
     expect(view.getByText('Consulta la cartelera.')).toBeTruthy();
+  });
+
+  it('mobile-003 CA-03 y CA-09: omite bloques vacíos de ambos detalles', async () => {
+    const view = await render(<>
+      <NewsDetailScreen news={mapNewsToModel({ id: 1, title: 'Aviso' })} onBackPress={jest.fn()} />
+      <EventDetailScreen event={mapEventToZooEventModel({ id: 2, title: 'Taller' })} onBackPress={jest.fn()} />
+    </>);
+    expect(view.getByText('Aviso')).toBeTruthy();
+    expect(view.getByText('Taller')).toBeTruthy();
+    expect(view.queryByText(/Categoría|Fecha de publicación|Vigencia|Fecha y horario|Lugar|Acerca de/)).toBeNull();
+  });
+
+  it('mobile-003 CA-03 y CA-08: ambas tarjetas muestran el título antes de los datos', async () => {
+    const view = await render(<>
+      <HighlightNewsCard news={{ ...news('1', 'Aviso'), category: 'Actividades' }} />
+      <EventCard event={{ ...event('2', 'Taller'), time: '09:30 hrs', location: 'Plaza' }} onPress={jest.fn()} />
+    </>);
+    const text = view.queryAllByText(/Aviso|Actividades •|Taller|09:30 hrs/).map((node) => node.props.children);
+    expect(text).toEqual(['Aviso', 'Actividades • 10 de noviembre de 2026', 'Taller', '2026-11-10 • 09:30 hrs • Plaza']);
   });
 
   it('CA-11: deslizar hacia abajo pide actualizar noticias y eventos', async () => {

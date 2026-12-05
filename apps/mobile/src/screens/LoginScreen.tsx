@@ -47,6 +47,7 @@ export function LoginScreen({
           onChangeText={onEmailChange}
           placeholder="correo@ejemplo.com"
           keyboardType="email-address"
+          autoComplete="username"
           leadingIcon="mail"
         />
         <TextField
@@ -55,6 +56,7 @@ export function LoginScreen({
           onChangeText={onPasswordChange}
           placeholder="Escribe tu contraseña"
           secureTextEntry={!passwordVisible}
+          autoComplete="current-password"
           leadingIcon="lock"
           trailing={<PasswordVisibilityToggle visible={passwordVisible} onPress={() => setPasswordVisible((current) => !current)} />}
         />

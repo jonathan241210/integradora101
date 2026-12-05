@@ -26,6 +26,7 @@ export function LiveMap({ repository = defaultMapRepository, focus, userPosition
     focusedPlaceId,
     focusNotFound,
     isLoading,
+    isLoadingZooPlaces,
     error,
     retry,
     setFilter,
@@ -55,6 +56,7 @@ export function LiveMap({ repository = defaultMapRepository, focus, userPosition
       focusedPlaceId={focusedPlaceId}
       focusNotFound={focusNotFound}
       isLoading={isLoading}
+      isLoadingZooPlaces={isLoadingZooPlaces}
       error={error}
       onFilterChange={setFilter}
       onSelectPlace={selectPlace}

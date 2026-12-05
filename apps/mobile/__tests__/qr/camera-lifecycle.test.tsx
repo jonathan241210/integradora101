@@ -66,8 +66,10 @@ describe('mobile-019 CA-10: ciclo de vida de la cámara', () => {
     try {
       const view = await render(<ScanRoute />);
       expect(view.getByText('Iniciando cámara…')).toBeTruthy();
+      expect(view.getByTestId('loading-lion')).toBeTruthy();
       await act(() => jest.advanceTimersByTime(6_000));
       expect(view.queryByTestId('camera-view')).toBeNull();
+      expect(view.queryByTestId('loading-lion')).toBeNull();
       expect(view.getByRole('button', { name: 'Reintentar cámara' })).toBeTruthy();
     } finally {
       jest.useRealTimers();

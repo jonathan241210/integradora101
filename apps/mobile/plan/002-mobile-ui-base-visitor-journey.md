@@ -152,3 +152,16 @@ La lista de identificadores vive en el teléfono (`visitor.favorite-animal-ids`)
 - CA-17: prueba de Inicio con carga para verificar que la estructura y el estado accesible se muestran juntos. Verificación manual del APK en arranque en frío con y sin sesión para cubrir el sistema nativo.
 - Constitución I–VI: Expo y tokens existentes, alcance y plan de CA-17 aprobados, solo presentación en móvil, prueba automatizada y evidencia Android, sin cambio de datos, identificadores en inglés y estados en español.
 - Orden aprobado: quitar el indicador central del Inicio identificado en el código y verificar el arranque en frío en el APK.
+
+
+## Enmienda · Acciones compactas
+
+- Aprobación técnica: persona solicitante, 4 de diciembre de 2026.
+- Centrar la variante compacta de `Button` y reutilizarla en recuperación. Comprobar alineación y altura en `access.test.tsx`, `memory-routes.test.tsx` y `progress/result.test.tsx`. Revisar en Android la presentación de las acciones afectadas.
+
+## Enmienda · León en los indicadores de carga
+
+- Reutilizar un componente de React Native y un atlas de seis poses incluido con la app. Aplicar el color primario del tema, ajustar el tamaño al contexto y usar el controlador nativo de animación sin bloquear interacciones. La preferencia de reducir movimiento se lee mediante `AccessibilityInfo`.
+- `LoadingView`, `RemoteImage` y el escáner reutilizan el indicador. Inicio y Colección conservan `RefreshControl` para el gesto y muestran la silueta en la superficie de actualización. Se mantienen textos, callbacks y roles accesibles.
+- CA-17 y RN-14 se comprueban en Jest para arranque, cambio de preferencia, retiro del indicador, actualización al deslizar y conservación del mapa interactivo. Revisar el ciclo y la actualización en Android con una compilación que incluya el atlas.
+- Diseño derivado de la vista previa aprobada, con componentes y APIs del stack actual. Sin dependencias, cambios de esquema ni nuevos contratos.
