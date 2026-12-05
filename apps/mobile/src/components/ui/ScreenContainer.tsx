@@ -3,7 +3,6 @@ import { View, StyleSheet, ScrollView, StyleProp, ViewStyle, KeyboardAvoidingVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 import { BusyOverlay } from './StateViews';
-import { RefreshLoadingIndicator } from './LoadingLion';
 
 function useAndroidKeyboardOverlap(bottomInset: number): { open: boolean; extra: number } {
   const [overlap, setOverlap] = useState({ open: false, extra: 0 });
@@ -101,9 +100,9 @@ export function ScreenContainer({ children, scroll = true, contentStyle, busyMes
             testID="home-refresh"
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="transparent"
-            colors={['transparent']}
-            progressBackgroundColor="transparent"
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+            progressBackgroundColor={theme.colors.surface}
             accessibilityLabel="Actualizar noticias y eventos"
           />
         ) : undefined}
@@ -116,7 +115,6 @@ export function ScreenContainer({ children, scroll = true, contentStyle, busyMes
       >
         {children}
       </ScrollView>
-      {onRefresh && refreshing ? <RefreshLoadingIndicator label="Actualizando noticias y eventos" /> : null}
     </KeyboardAvoidingView>
   ) : (
     <View style={[styles.container, contentStyle]}>

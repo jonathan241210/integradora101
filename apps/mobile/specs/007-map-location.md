@@ -394,6 +394,7 @@ Permitir buscar animales y servicios/lugares desde la búsqueda, y hacer que el 
 - **CA-15, CA-16 y CA-21.** El aviso de carga permanece visible sin interceptar gestos ni toques. Durante la carga se puede desplazar y acercar el plano, cambiar el filtro y seleccionar los marcadores que ya estén disponibles.
 - **CA-02 y mobile-019 CA-09.** Cambiar entre «Todo», «Animales» y «Servicios» usa los datos ya cargados y mantiene el plano base montado. Se comprueban los marcadores visibles y táctiles, los gestos, las rutas y el acceso sin red. La comparación de tiempos registra primera entrada, reapertura con la app abierta y cambio de filtro con los datos cargados. Se compara en el mismo Android bajo condiciones equivalentes.
 - **CA-04, CA-25 y CA-26.** Mientras llegan los lugares remotos, «Todo» y «Servicios» omiten el mensaje de filtro vacío. «Animales» queda disponible en cuanto cargan los recintos. El foco de un lugar remoto espera esa lectura antes de mostrar que el destino no existe.
+- **CA-22 y mobile-017 CA-02 y CA-04.** Si el mapa abrió con lugares en caché, al concluir la revalidación la vista adopta los datos vigentes. Los puntos retirados, ocultos o sin posición válida dejan de mostrarse. Para los lugares que siguen visibles se aplica la posición vigente del contrato.
 
 ### Referencia inicial en Android · 4 de diciembre de 2026
 

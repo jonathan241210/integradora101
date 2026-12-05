@@ -77,12 +77,12 @@ export class ApiMapRepository implements MapRepository {
     return Promise.resolve(MOCK_MAP_SECTIONS);
   }
 
-  async getZooPlaces(): Promise<ZooPlace[]> {
+  async getZooPlaces(onRevalidated?: (places: ZooPlace[]) => void): Promise<ZooPlace[]> {
     const cached = await this.readCache<ZooPlace[]>(CACHE_KEY_ZOO_PLACES);
     if (cached) {
       const isFresh = Date.now() - cached.cachedAt < cached.ttlMs;
       if (isFresh) return cached.data;
-      void this.fetchAndCacheZooPlaces().catch(() => undefined);
+      void this.fetchAndCacheZooPlaces().then(onRevalidated).catch(() => undefined);
       return cached.data;
     }
     try {

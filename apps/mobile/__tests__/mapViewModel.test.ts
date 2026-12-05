@@ -92,6 +92,7 @@ describe('MapViewModel', () => {
     let receiveOld!: (places: MapPlace[]) => void;
     let resolveOld!: (places: MapPlace[]) => void;
     let resolveOldSections!: (sections: typeof MOCK_MAP_SECTIONS) => void;
+    let receiveOldServices!: (places: ZooPlace[]) => void;
     let resolveOldServices!: (places: ZooPlace[]) => void;
     let resolveOldPaths!: (paths: PathNode[]) => void;
     const service: ZooPlace = { id: '90', name: 'Bebedero', placeType: 'servicios', isVisible: true, mapX: 0.5, mapY: 0.5 };
@@ -108,8 +109,15 @@ describe('MapViewModel', () => {
       getPlaces,
       getSections: jest.fn(filterRepository.getSections)
         .mockImplementationOnce(() => new Promise((resolve) => { resolveOldSections = resolve; })),
-      getZooPlaces: jest.fn(() => Promise.resolve([service]))
-        .mockImplementationOnce(() => new Promise((resolve) => { resolveOldServices = resolve; })),
+      getZooPlaces: jest.fn<ReturnType<MapRepository['getZooPlaces']>, Parameters<MapRepository['getZooPlaces']>>()
+        .mockImplementationOnce((update) => {
+          receiveOldServices = update!;
+          return new Promise((resolve) => { resolveOldServices = resolve; });
+        })
+        .mockImplementationOnce(async (update) => {
+          update?.([service]);
+          return [];
+        }),
       getPathNodes: jest.fn(() => Promise.resolve([path]))
         .mockImplementationOnce(() => new Promise((resolve) => { resolveOldPaths = resolve; })),
     };
@@ -120,6 +128,7 @@ describe('MapViewModel', () => {
       receiveOld([tiger]);
       resolveOld([tiger]);
       resolveOldSections([]);
+      receiveOldServices([]);
       resolveOldServices([]);
       resolveOldPaths([]);
     });
@@ -185,7 +194,7 @@ describe('MapViewModel', () => {
   it('mobile-019 CA-05: ubica el recinto visitable por identificador de especie', async () => {
     const sample = { id: '80', name: 'Tigre', speciesId: '5', canReceiveVisits: true };
     const closed = { ...tiger, id: '5', animals: [{ ...sample, canReceiveVisits: false }] };
-    const visible = { ...tiger, id: '90', animals: [sample] };
+    const visible = { ...tiger, id: '90', mapX: 0.5, mapY: 0.625, animals: [sample] };
     const repository = { ...filterRepository, getPlaces: async () => [closed, visible, restrooms] };
     const { result } = await renderHook(() => useMapViewModel(repository));
     await waitFor(() => expect(result.current.isLoading).toBe(false));

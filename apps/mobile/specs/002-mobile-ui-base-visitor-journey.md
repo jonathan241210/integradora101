@@ -145,5 +145,5 @@ En esta fase se utilizan exclusivamente datos simulados (mocks) definidos en `sr
 
 - Estado: Aprobada
 - Aprobación funcional: la persona solicitante aprobó la vista previa y pidió aplicar el león a los indicadores de carga de la app móvil.
-- **CA-17.** Las esperas que antes mostraban un círculo usan la silueta vino de un león corriendo en el sitio. Incluye avisos, pantallas, imágenes remotas, arranque de cámara, procesamiento de QR y actualización al deslizar en Inicio y Colección. Los mensajes de espera y los gestos de actualización siguen disponibles. El aviso del mapa sigue dejando pasar los toques.
+- **CA-18.** Los avisos y pantallas de carga, las imágenes remotas, el arranque de cámara y el procesamiento de QR usan la silueta vino de un león corriendo en el sitio. Al deslizar para actualizar Inicio o Colección, se muestra el círculo nativo con el color del tema. El aviso del mapa sigue dejando pasar los toques.
 - **RN-14.** El león usa el color primario del tema. Si el sistema solicita reducir el movimiento, el león se muestra estático. El indicador termina al finalizar la espera.

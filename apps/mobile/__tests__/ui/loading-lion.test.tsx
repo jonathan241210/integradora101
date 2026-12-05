@@ -6,7 +6,7 @@ import { CollectionScreen } from '../../src/screens/CollectionScreen';
 
 afterEach(() => jest.restoreAllMocks());
 
-it('mobile-002 CA-17 y RN-14: anima el león en nativo y se detiene o reanuda con la preferencia del sistema', async () => {
+it('mobile-002 CA-18 y RN-14: anima el león en nativo y se detiene o reanuda con la preferencia del sistema', async () => {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   const listeners = jest.spyOn(AccessibilityInfo, 'addEventListener');
   const timing = jest.spyOn(Animated, 'timing');
@@ -40,7 +40,7 @@ it('mobile-002 CA-17 y RN-14: anima el león en nativo y se detiene o reanuda co
   expect(remove).toHaveBeenCalledTimes(1);
 });
 
-it('mobile-002 CA-17: Inicio y Colección muestran el león durante la actualización y lo quitan al terminar', async () => {
+it('mobile-002 CA-18: Inicio y Colección conservan el indicador nativo al deslizar', async () => {
   const onRefresh = jest.fn();
   const screens = (refreshing: boolean) => (
     <>
@@ -50,12 +50,11 @@ it('mobile-002 CA-17: Inicio y Colección muestran el león durante la actualiza
       <CollectionScreen animals={[]} progress={{ discovered: 0, total: 0 }} onAnimalPress={jest.fn()} onRefresh={onRefresh} refreshing={refreshing} />
     </>
   );
-  const view = await render(screens(false));
+  const view = await render(screens(true));
   expect(view.queryByTestId('loading-lion')).toBeNull();
-  await view.rerender(screens(true));
-  expect(view.getByRole('progressbar', { name: 'Actualizando noticias y eventos' })).toBeTruthy();
-  expect(view.getByRole('progressbar', { name: 'Actualizando colección' })).toBeTruthy();
-  expect(view.getAllByTestId('loading-lion')).toHaveLength(2);
+  const controls = () => view.container.queryAll(({ type }) => type === 'RCTRefreshControl' || type === 'AndroidSwipeRefreshLayout');
+  expect(controls()).toHaveLength(2);
   await view.rerender(screens(false));
+  expect(controls()).toHaveLength(2);
   expect(view.queryByTestId('loading-lion')).toBeNull();
 });

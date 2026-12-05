@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, FlatList, RefreshControl, StyleSheet, TouchableOpacity } from 'react-native';
-import { ScreenContainer, AppText, Button, ProgressBar, Chip, Card, ImageOrPlaceholder, OfflineBanner, RefreshLoadingIndicator } from '../components/ui';
+import { ScreenContainer, AppText, Button, ProgressBar, Chip, Card, ImageOrPlaceholder, OfflineBanner } from '../components/ui';
 import { colors, spacing, radius } from '../theme/tokens';
 import { Animal } from '../models';
 
@@ -57,56 +57,45 @@ export function CollectionScreen({ animals, progress, isOffline = false, onAnima
         ) : null}
       </View>
 
-      <View style={styles.listArea}>
-        <FlatList
-          testID="collection-list"
-          data={filteredAnimals}
-          onRefresh={onRefresh}
-          refreshing={refreshing}
-          refreshControl={onRefresh ? (
-            <RefreshControl
-              testID="collection-refresh"
-              accessibilityLabel="Actualizar colección"
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor="transparent"
-              colors={['transparent']}
-              progressBackgroundColor="transparent"
-            />
-          ) : undefined}
-          keyExtractor={(a) => a.id}
-          numColumns={2}
-          columnWrapperStyle={styles.gridRow}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => {
-            return (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.animalCardSlot}
-                accessibilityRole="button"
-                accessibilityLabel={item.isDiscovered ? `Ver ${item.commonName}` : `Vista previa de ${item.commonName}, por descubrir`}
-                onPress={() => onAnimalPress(item.id)}
-              >
-                <Card style={styles.animalCard}>
-                  <ImageOrPlaceholder
-                    source={item.imageUrl?.trim() ? { uri: item.imageUrl.trim() } : null}
-                    tint={item.placeholderTint}
-                    style={styles.imagePlaceholder}
-                    blurRadius={item.isDiscovered ? 0 : 12}
-                  />
-                  <AppText variant="small" bold center style={styles.animalName}>{item.commonName}</AppText>
-                  <View style={[styles.statusPill, item.isDiscovered ? styles.statusOn : styles.statusOff]}>
-                    <AppText variant="caption" bold center style={item.isDiscovered ? styles.statusOnText : styles.statusOffText}>
-                      {item.isDiscovered ? 'Descubierto' : 'Por descubrir'}
-                    </AppText>
-                  </View>
-                </Card>
-              </TouchableOpacity>
-            );
-          }}
-        />
-        {onRefresh && refreshing ? <RefreshLoadingIndicator label="Actualizando colección" /> : null}
-      </View>
+      <FlatList
+        testID="collection-list"
+        data={filteredAnimals}
+        onRefresh={onRefresh}
+        refreshing={refreshing}
+        refreshControl={onRefresh ? (
+          <RefreshControl testID="collection-refresh" accessibilityLabel="Actualizar colección" refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+        ) : undefined}
+        keyExtractor={(a) => a.id}
+        numColumns={2}
+        columnWrapperStyle={styles.gridRow}
+        contentContainerStyle={styles.list}
+        renderItem={({ item }) => {
+          return (
+            <TouchableOpacity
+              key={item.id}
+              style={styles.animalCardSlot}
+              accessibilityRole="button"
+              accessibilityLabel={item.isDiscovered ? `Ver ${item.commonName}` : `Vista previa de ${item.commonName}, por descubrir`}
+              onPress={() => onAnimalPress(item.id)}
+            >
+              <Card style={styles.animalCard}>
+                <ImageOrPlaceholder
+                  source={item.imageUrl?.trim() ? { uri: item.imageUrl.trim() } : null}
+                  tint={item.placeholderTint}
+                  style={styles.imagePlaceholder}
+                  blurRadius={item.isDiscovered ? 0 : 12}
+                />
+                <AppText variant="small" bold center style={styles.animalName}>{item.commonName}</AppText>
+                <View style={[styles.statusPill, item.isDiscovered ? styles.statusOn : styles.statusOff]}>
+                  <AppText variant="caption" bold center style={item.isDiscovered ? styles.statusOnText : styles.statusOffText}>
+                    {item.isDiscovered ? 'Descubierto' : 'Por descubrir'}
+                  </AppText>
+                </View>
+              </Card>
+            </TouchableOpacity>
+          );
+        }}
+      />
     </ScreenContainer>
   );
 }
@@ -115,7 +104,6 @@ const styles = StyleSheet.create({
   header: { padding: spacing.lg, gap: spacing.md },
   progressCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   filterRow: { flexDirection: 'row', gap: spacing.sm },
-  listArea: { flex: 1 },
   list: { padding: spacing.lg, gap: spacing.md },
   gridRow: { justifyContent: 'space-between' },
   animalCardSlot: { width: '48%' },

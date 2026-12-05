@@ -47,6 +47,15 @@ describe('mobile-007 CA-24: lugares en la búsqueda', () => {
       .toEqual([[animal.id, 'Lugar'], [restroom.id, 'Servicio'], [entrance.id, 'Acceso'], [food.id, 'Servicio']]));
   });
 
+  it('mobile-017 RN-05: la búsqueda del mapa tampoco ofrece recintos fuera del contorno', async () => {
+    const outside = { ...animal, id: '90', name: 'Juegos', mapX: 0.75, mapY: 0.3 };
+    const inside = { ...animal, id: '91', name: 'Recinto mapache', mapX: 0.7008, mapY: 0.499 };
+    const repository = { getPlaces: async () => [outside, inside], getZooPlaces: async () => [] };
+    const { result } = await renderHook(() => useSearchPlaces(repository));
+
+    await waitFor(() => expect(result.current.map(({ name }) => name)).toEqual(['Recinto mapache']));
+  });
+
   it('mantiene la lista vacía si falla la carga del mapa', async () => {
     const report = jest.spyOn(console, 'error').mockImplementation(() => {});
     const error = new Error('Sin mapa');

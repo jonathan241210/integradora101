@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { FOOD_SERVICE_MAP_ANCHOR, FOOD_SERVICE_MAP_ID, SVG_HEIGHT, SVG_WIDTH } from '../constants/zoo';
+import { FOOD_SERVICE_MAP_ANCHOR, FOOD_SERVICE_MAP_ID, isPointInSvgContour, SVG_HEIGHT, SVG_WIDTH } from '../constants/zoo';
 import type { MapFilter, MapPlace, ZooPlace } from '../models';
 
 const visitorServiceTypes = new Set(['servicios', 'restroom', 'food', 'ticketing']);
@@ -18,8 +18,13 @@ export function withCanonicalFoodAnchor(place: MapPlace): MapPlace {
 }
 
 function hasMapCoordinates(place: ZooPlace): place is ZooPlace & { mapX: number; mapY: number } {
-  return place.mapX != null && place.mapX >= 0 && place.mapX <= 1
-    && place.mapY != null && place.mapY >= 0 && place.mapY <= 1;
+  return place.mapX != null && place.mapY != null
+    && isPointInSvgContour(place.mapX * SVG_WIDTH, place.mapY * SVG_HEIGHT);
+}
+
+export function isVisibleMapPlace(place: MapPlace): boolean {
+  // Los recintos de la API usan IDs numéricos y pueden venir de una caché anterior.
+  return place.visible && (!/^\d+$/.test(place.id) || isPointInSvgContour(place.mapX * SVG_WIDTH, place.mapY * SVG_HEIGHT));
 }
 
 export function toZooPlaceMarker(place: ZooPlace): MapPlace | null {
@@ -72,7 +77,7 @@ export function getVisibleMapPlaces(places: MapPlace[], zooPlaces: ZooPlace[]): 
   const hasRestrooms = alternatives.some((place) => place.placeType === 'restroom' || isRestroom(place.name));
   const hasEntrance = alternatives.some((place) => place.placeType === 'ticketing' || isEntrance(place.name));
   const visiblePlaces = places.filter((place) => {
-    if (!place.visible) return false;
+    if (!isVisibleMapPlace(place)) return false;
     if (place.id === FOOD_SERVICE_MAP_ID) return !hasFoodMarker;
     if (place.id === 'restrooms') return !hasRestrooms;
     if (place.id === 'main-entrance') return !hasEntrance;

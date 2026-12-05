@@ -104,7 +104,9 @@ Alcance y plan aprobados por la persona solicitante. Implementación autorizada 
 
 ## Enmienda · León en los indicadores de carga
 
-- [x] CA-17 y RN-14. Incorporar las poses y el indicador compartido en todas las esperas con círculo en la app. Mantener visible el progreso de actualización de Inicio y Colección y probar la animación y la reducción de movimiento en Jest.
-- [ ] CA-17. Revisar visualmente el ciclo, los tamaños y el gesto de actualización en Android.
+- [x] CA-18 y RN-14. Incorporar el indicador compartido en las esperas, probar la animación y la reducción de movimiento en Jest y verificar que Inicio y Colección usan el círculo nativo al deslizar para actualizar.
+- [ ] CA-18. Revisar visualmente el ciclo, los tamaños y el gesto de actualización en Android.
 
 Jest aprobó 619 pruebas en 80 suites, con 93,14 % de sentencias, 88,04 % de ramas, 90,95 % de funciones y 93,98 % de líneas en la cobertura extendida. TypeScript y `git diff --check` pasaron.
+
+Tras restaurar el indicador nativo al deslizar, pasaron 620 pruebas en 80 suites, TypeScript y `git diff --check`.

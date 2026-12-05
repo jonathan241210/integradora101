@@ -80,14 +80,6 @@ export function LoadingLion({ size = 48, onDark = false }: LoadingLionProps) {
   );
 }
 
-export function RefreshLoadingIndicator({ label }: { label: string }) {
-  return (
-    <View pointerEvents="none" accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.refresh}>
-      <LoadingLion size={34} onDark />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   atlas: { position: 'absolute', top: 0, left: 0, tintColor: colors.primary },
   frame: { overflow: 'hidden' },
@@ -97,5 +89,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  refresh: { position: 'absolute', top: spacing.sm, alignSelf: 'center' },
 });

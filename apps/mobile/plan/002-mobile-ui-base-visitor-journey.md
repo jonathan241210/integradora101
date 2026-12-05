@@ -162,6 +162,6 @@ La lista de identificadores vive en el teléfono (`visitor.favorite-animal-ids`)
 ## Enmienda · León en los indicadores de carga
 
 - Reutilizar un componente de React Native y un atlas de seis poses incluido con la app. Aplicar el color primario del tema, ajustar el tamaño al contexto y usar el controlador nativo de animación sin bloquear interacciones. La preferencia de reducir movimiento se lee mediante `AccessibilityInfo`.
-- `LoadingView`, `RemoteImage` y el escáner reutilizan el indicador. Inicio y Colección conservan `RefreshControl` para el gesto y muestran la silueta en la superficie de actualización. Se mantienen textos, callbacks y roles accesibles.
-- CA-17 y RN-14 se comprueban en Jest para arranque, cambio de preferencia, retiro del indicador, actualización al deslizar y conservación del mapa interactivo. Revisar el ciclo y la actualización en Android con una compilación que incluya el atlas.
+- `LoadingView`, `RemoteImage` y el escáner reutilizan el indicador. Inicio y Colección usan la apariencia original de `RefreshControl` para el gesto de actualización.
+- CA-18 y RN-14 se comprueban en Jest para el inicio y retiro del indicador, el cambio de preferencia, la actualización nativa al deslizar y la conservación del mapa interactivo. Revisar el ciclo y la actualización en Android con una compilación que incluya el atlas.
 - Diseño derivado de la vista previa aprobada, con componentes y APIs del stack actual. Sin dependencias, cambios de esquema ni nuevos contratos.
