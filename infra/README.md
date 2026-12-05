@@ -1,10 +1,10 @@
 # Infraestructura
 
-**Estado: bosquejo; no hay infraestructura implementada.** No crear recursos, archivos de entorno ni despliegues sin spec, plan, aprobación y revisión de seguridad.
+**Demo local api-033:** el Compose raíz prepara los servicios de la demo con Nginx y Cloudflare Tunnel. Configuración inicial y comprobaciones en [la guía de Compose](compose/README.md). Los despliegues de producción siguen pendientes.
 
 ## Desarrollo local
 
-Se prevé un `docker-compose` para servicios locales de desarrollo, incluido MySQL 8.0.x. Aún no existe archivo Compose ni configuración de contenedores. El equipo debe decidir puertos, volúmenes, datos semilla y estrategia de respaldos en una spec.
+El Compose de demo utiliza volúmenes independientes. Para desarrollo sin túnel se mantiene la guía de arranque de cada aplicación y el Compose aislado de MySQL.
 
 Para levantar la API y conectar un dispositivo, sigue [Requisitos y arranque de la API](../apps/api/docs/requisitos-entorno.md). Incluye el caso local, una computadora visible en la red y un servidor compartido por HTTPS. El cliente se configura desde la [guía móvil](../apps/mobile/README.md#conectar-la-api).
 

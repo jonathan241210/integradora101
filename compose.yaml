@@ -1,0 +1,126 @@
+name: arca-demo
+
+x-runtime: &runtime
+  image: arca-demo-api:local
+  build:
+    context: .
+    dockerfile: infra/compose/Dockerfile
+    target: api
+  env_file: ${ARCA_RUNTIME_ENV:-infra/compose/.env.runtime}
+  restart: unless-stopped
+  init: true
+  depends_on:
+    mysql:
+      condition: service_healthy
+  volumes:
+    - api-storage:/var/www/arca/storage
+    - api-media:/var/www/arca/media
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  mysql:
+    image: mysql:8.0.46
+    env_file: ${ARCA_DATABASE_ENV:-infra/compose/.env.database}
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks: [database]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=tcp -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -NBe "SELECT 1"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    <<: *runtime
+    networks:
+      database:
+      outbound:
+      upstream:
+        ipv4_address: 172.30.34.3
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/up') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  queue:
+    <<: *runtime
+    user: www-data
+    command: [php, artisan, "queue:work", "--sleep=3", "--timeout=60"]
+    networks: [database, outbound]
+    mem_limit: 256m
+
+  scheduler:
+    <<: *runtime
+    user: www-data
+    command: [php, artisan, "schedule:work"]
+    networks: [database, outbound]
+    mem_limit: 256m
+
+  nginx:
+    image: arca-demo-nginx:local
+    build:
+      context: .
+      dockerfile: infra/compose/Dockerfile
+      target: nginx
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ARCA_HTTP_PORT:-8088}:80"
+    networks:
+      edge:
+        ipv4_address: 172.30.33.3
+      upstream:
+        ipv4_address: 172.30.34.2
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.7
+    restart: unless-stopped
+    command: [tunnel, --no-autoupdate, run, --token-file, /run/secrets/cloudflare_tunnel_token]
+    depends_on:
+      nginx:
+        condition: service_healthy
+    secrets: [cloudflare_tunnel_token]
+    networks:
+      edge:
+        ipv4_address: 172.30.33.2
+    mem_limit: 256m
+
+networks:
+  database:
+    internal: true
+  outbound:
+  edge:
+    ipam:
+      config: [{subnet: 172.30.33.0/28}]
+  upstream:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.34.0/28}]
+
+volumes:
+  mysql-data:
+  api-storage:
+  api-media:
+
+secrets:
+  cloudflare_tunnel_token:
+    file: ${ARCA_TUNNEL_TOKEN_FILE:-infra/compose/secrets/cloudflare-tunnel-token}

@@ -1,0 +1,23 @@
+services:
+  mysql:
+    profiles: [bundled-database]
+
+  api:
+    depends_on: !reset {}
+    environment:
+      DB_HOST: ${ARCA_EXISTING_DB_HOST:-arca-mysql-local}
+
+  queue:
+    depends_on: !reset {}
+    environment:
+      DB_HOST: ${ARCA_EXISTING_DB_HOST:-arca-mysql-local}
+
+  scheduler:
+    depends_on: !reset {}
+    environment:
+      DB_HOST: ${ARCA_EXISTING_DB_HOST:-arca-mysql-local}
+
+networks:
+  database: !override
+    external: true
+    name: ${ARCA_EXISTING_DB_NETWORK:-servidor-bd-docker_default}
