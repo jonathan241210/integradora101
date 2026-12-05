@@ -1,28 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SearchScreen, type SearchFilter, type SearchPlaceResult } from '../../screens/SearchScreen';
+import { SearchScreen, type SearchFilter } from '../../screens/SearchScreen';
 import { useAnimalViewModel } from '../../viewmodels/useAnimalViewModel';
 import { mergeDiscoveredSpecies, useVisitorProgress } from '../../viewmodels/useVisitorProgress';
 import { useNetworkStatus } from '../../viewmodels/useNetworkStatus';
-import { getSearchMapPlaces } from '../../viewmodels/useMapViewModel';
-import { Animal, MapPlace } from '../../models';
+import { useSearchPlaces } from '../../viewmodels/useSearchPlaces';
+import type { Animal } from '../../models';
 
 function matchesQuery(query: string, ...values: Array<string | undefined | null>) {
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) return true;
   return values.some((value) => value?.toLocaleLowerCase().includes(normalized));
-}
-
-function mapPlaceToSearchResult(place: MapPlace): SearchPlaceResult {
-  return {
-    id: place.id,
-    name: place.name,
-    description: place.description,
-    kind: place.kind,
-    placeTypeLabel: place.kind === 'entrance'
-      ? 'Acceso'
-      : place.kind === 'service' || place.isVisitorService ? 'Servicio' : 'Lugar',
-  };
 }
 
 export default function SearchRoute() {
@@ -38,7 +26,7 @@ export default function SearchRoute() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SearchFilter>('all');
   const [animals, setAnimals] = useState<Animal[]>([]);
-  const [places, setPlaces] = useState<SearchPlaceResult[]>([]);
+  const places = useSearchPlaces();
 
   useEffect(() => {
     let isActive = true;
@@ -51,23 +39,6 @@ export default function SearchRoute() {
       isActive = false;
     };
   }, [getAnimals]);
-
-  useEffect(() => {
-    let isActive = true;
-    getSearchMapPlaces()
-      .then((mapPlaces) => {
-        if (!isActive) return;
-        const deduped = new Map<string, SearchPlaceResult>();
-        for (const place of mapPlaces) {
-          deduped.set(place.id, mapPlaceToSearchResult(place));
-        }
-        setPlaces(Array.from(deduped.values()));
-      })
-      .catch((error: unknown) => console.error('Error loading places:', error));
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   const filteredAnimals = useMemo(() => {
     if (filter === 'service') return [];

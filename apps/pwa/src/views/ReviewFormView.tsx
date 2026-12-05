@@ -12,8 +12,6 @@ export function ReviewFormView({
   return (
     <section className="page-section">
       <div className="page-intro">
-        <p className="eyebrow">Seguimiento</p>
-        <h2>Registrar revisión</h2>
         <p>
           El seguimiento se registra al guardar un diagnóstico. Elige el formato, complétalo y al
           confirmar el guardado podrás indicar el motivo, estado del animal y próxima revisión.

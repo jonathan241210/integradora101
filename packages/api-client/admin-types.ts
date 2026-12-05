@@ -79,6 +79,7 @@ export type StaffListQuery = {
   role?: string;
   department_id?: string;
   status?: "active" | "inactive" | "";
+  sort?: "newest" | "name";
   page?: number;
   per_page?: number;
 };

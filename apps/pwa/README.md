@@ -46,7 +46,7 @@ O con soporte de red local (accede desde otros dispositivos):
 
 ```bash
 cd apps/pwa
-npm run dev -- --host 0.0.0.0
+
 ```
 
 Accede en el navegador:

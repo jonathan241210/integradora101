@@ -15,6 +15,7 @@
 - [x] **T-04** (CA-04): Sin animal seleccionado los campos dependientes permanecen vacíos (MVZ puede seguir precargado). Se limpian/reinician al reset/guardado.
 - [x] **T-05** (CA-05, RN-04): Se reutiliza manejo de errores existente de carga (`AnimalPicker` muestra error; sesión requerida para acceso) sin romper el formulario.
 - [x] **T-06** (CA-02): `AnimalPicker` acepta `onSelect` y entrega el `AnimalSummary` seleccionado.
+  Verificar la búsqueda de varias letras, la selección por identificador y la limpieza al restablecer el formulario.
 
 ## Pruebas automatizadas
 

@@ -210,8 +210,6 @@ export function DiagnosisIntenseView({ mvzName = '', userScope }: { mvzName?: st
   return (
     <section className="page-section printable-document">
       <div className="page-intro no-print">
-        <p className="eyebrow">Atención veterinaria</p>
-        <h2>Diagnóstico intenso</h2>
         <p>Paso {step} de 2: {step === 1 ? 'Historia clínica del ejemplar' : 'Evaluación clínica'}.</p>
       </div>
 

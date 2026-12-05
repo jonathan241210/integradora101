@@ -18,6 +18,7 @@
 - [x] **T-14** (CA-03, RN-04): `tag_number` mantiene comportamiento/validación vigente (requerido, único) y texto/contrato actual.
 - [x] **T-15** (CA-05, RN-06): `Animal`/`show`/`index` y recursos (`SpeciesResource`, `EnclosureResource`) alineados a `species.feeding/longevity/reproduction` y a `birth_date/estimated_age`; sin `animals.longevity/reproduction/diet/age`.
 - [x] **T-16** (CA-04): Validación de `enclosure_id` obligatorio/existente conservada.
+  Verificar la búsqueda por nombre en «Recinto» y el envío del identificador de la opción elegida.
 
 ## Implementación — PWA
 

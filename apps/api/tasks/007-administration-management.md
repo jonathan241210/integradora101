@@ -58,6 +58,7 @@ Todas las rutas indicadas son relativas a `apps/api/src` salvo que se diga otra 
 ## Pruebas (un test por CA)
 
 - [x] **T-23** (CA-01, CA-02, CA-12): `tests/Feature/Admin/StaffAccountsListTest.php`, `StaffAccountsScopeTest.php`, `StaffAccountOptionsTest.php`. Cubre lista con filtros y orden, sin campos sensibles, 404 fuera de alcance para `zoo-admin`, `admin` con todo y opciones por actor (revisión de cuentas: `zoo-admin` recibe 403 por permiso; ver T-45).
+  `StaffAccountsListTest` cubre las dos opciones de `sort` con filtros y paginación, además del parámetro inválido.
 - [x] **T-24** (CA-03, CA-04, CA-05, CA-06, CA-07, CA-08, CA-09, CA-10, CA-11): `StaffAccountsStoreTest.php`, `StaffAccountsUpdateTest.php`, `StaffAccountStatusTest.php`, `StaffAccountDeleteTest.php`, `StaffAccountGuardsTest.php`, `StaffAccountPasswordTest.php`, `StaffAccountTwoFactorTest.php`. Incluye 403 por rol no asignable, correo repetido incluso eliminado, contraseña débil, sesiones revocadas, baja lógica con fila presente, último `admin`, autodesactivación y `two_factor_setup_required` tras restablecer 2FA.
 - [x] **T-25** (CA-17, CA-18): `EnclosuresAdminTest.php`: conteo sin N+1, nombre repetido sin distinguir mayúsculas y ausencia de ruta DELETE.
 - [x] **T-27** (CA-19): `DashboardSummaryTest.php`: totales del día y de 7 días, serie diaria y ceros sin ventas.

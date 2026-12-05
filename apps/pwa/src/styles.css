@@ -938,6 +938,43 @@ select:focus-visible {
   gap: 20px 18px;
 }
 
+.search-combobox {
+  position: relative;
+}
+
+.search-combobox-popup {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: min(16rem, 40vh);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.search-combobox-popup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-combobox-popup li,
+.search-combobox-popup p {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.search-combobox-popup li {
+  cursor: pointer;
+}
+
+.search-combobox-popup li:hover,
+.search-combobox-popup li[aria-selected="true"] {
+  background: var(--surface-page);
+}
+
 .form-grid > .form-full-width {
   grid-column: 1 / -1;
 }

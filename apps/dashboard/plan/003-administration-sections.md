@@ -120,7 +120,7 @@ Convención: bloque `describe("CA-NN administration-sections", …)` como en `da
 |---|---|---|
 | CA-01 | Navegación por permisos (solo `users.manage` muestra «Usuarios»; `zoo-admin` y un perfil solo con `operational-staff.manage` no la ven desde la revisión; ya no existe «Usuarios de taquilla») | `administration-navigation.test.tsx` (nuevo; absorbe `getNavigationForProfile`) |
 | CA-02 | `App` no renderiza `DemoBanner` en las seis secciones conectadas y sí en Venta e Historial | `global-demo-banner.test.tsx` (se actualiza) |
-| CA-03 | Tabla con columnas, filtros y paginación; estados cargando, vacío y error con `role="alert"` | `staff-accounts.test.tsx` (reemplaza `ticket-users.test.tsx`) |
+| CA-03 | Tabla con columnas, filtros y paginación. Selector en la cabecera que envía `sort` por el ViewModel y vuelve a la primera página. Estados cargando, vacío y error con `role="alert"`. | `staff-accounts.test.tsx` (reemplaza `ticket-users.test.tsx`) |
 | CA-04 | Alta: rol sugerido por área, solo roles asignables, errores 422 por campo | `staff-accounts.test.tsx` |
 | CA-05 | Edición: campos editables y correo de solo lectura | `staff-accounts.test.tsx` |
 | CA-06 | Cada acción sensible abre `ConfirmDialog` con nombre y efecto; la API solo se llama al confirmar; contraseña con mostrar/ocultar accesible | `staff-accounts.test.tsx` |

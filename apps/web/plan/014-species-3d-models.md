@@ -9,7 +9,7 @@
 Extender TulanPedia (`#animales`) para mostrar modelo 3D por especie cuando la API entregue `model_3d_url` válida. Se reutiliza `apps/web/src/assets/model-viewer.min.js` y el patrón de botón/toggle previo, adaptado al DOM dinámico actual de `js/animals.js`.
 
 Flujo:
-1. `js/api.js` ya consume `/published-species`; no cambia salvo que se requiera normalización (no prevista).
+1. `js/api.js` consume `/published-species` y resuelve las rutas de medios `/media/…` y `/storage/…` contra el origen de la API configurada.
 2. `js/animals.js` detecta `model_3d_url` válida (http/https o ruta relativa misma origen) y agrega botón 3D en la tarjeta.
 3. Al activar, carga `model-viewer.min.js` con `import()` una sola vez, crea `<model-viewer>` con `src` validado, oculta foto y marca `aria-pressed=true`.
 4. Al desactivar o error, restaura foto/marcador.

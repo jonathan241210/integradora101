@@ -698,11 +698,16 @@ test('CA-26 dynamic-tulanpedia: muestra botÃ³n 3D solo cuando model_3d_url es vÃ
 test('CA-27 dynamic-tulanpedia: al activar 3D carga visor, crea model-viewer inline y actualiza estado accesible', async () => {
   let loads = 0;
   const m = mount({
-    fetchImpl: ok([sp(1, { common_name: 'Jaguar', model_3d_url: '/storage/models/jaguar.glb' })]),
+    fetchImpl: ok([sp(1, {
+      common_name: 'Jaguar',
+      image_url: '/media/species/jaguar.jpg',
+      model_3d_url: '/storage/models/jaguar.glb'
+    })]),
     loadModelViewer: () => { loads += 1; return Promise.resolve(); }
   });
   await flush();
   const card = m.cards()[0];
+  assert.equal(byTag(card, 'img')[0].src, 'http://localhost:8000/media/species/jaguar.jpg');
   const btn = byClass(card, 'tp-model-toggle')[0];
   btn.click();
   await flush();
@@ -711,8 +716,11 @@ test('CA-27 dynamic-tulanpedia: al activar 3D carga visor, crea model-viewer inl
   assert.equal(btn.getAttribute('aria-label'), 'Ver foto de Jaguar');
   const viewers = byTag(card, 'model-viewer');
   assert.equal(viewers.length, 1);
-  assert.equal(viewers[0].getAttribute('src'), '/storage/models/jaguar.glb');
+  assert.equal(viewers[0].getAttribute('src'), 'http://localhost:8000/storage/models/jaguar.glb');
   assert.equal(viewers[0].getAttribute('alt'), 'Modelo 3D de Jaguar');
+  viewers[0].dispatch('error');
+  assert.equal(btn.getAttribute('aria-pressed'), 'false');
+  assert.equal(byTag(card, 'model-viewer').length, 0);
 });
 
 test('CA-28 dynamic-tulanpedia: al desactivar 3D o fallar la carga, restaura la foto', async () => {

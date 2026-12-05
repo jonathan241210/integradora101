@@ -1,11 +1,12 @@
-import { SelectField } from '@arca/ui';
 import { useEffect, useState } from 'react';
 import type { AnimalSummary } from '@/services/apiClient';
 import { useAnimals } from '@/viewmodels/useApiData';
 import { offlineDb } from '@/offline/db';
+import { SearchCombobox } from '@/components/SearchCombobox';
 import { Spinner } from '@/views/Spinner';
 
 export type PickableAnimal = AnimalSummary & { localId?: string; pendingLocal?: boolean };
+type AnimalOption = { value: string; label: string; animal: PickableAnimal };
 
 type AnimalPickerProps = {
   className?: string;
@@ -24,7 +25,6 @@ export function AnimalPicker({
 }: AnimalPickerProps) {
   const { animals, loading, error } = useAnimals('', userScope);
   const [localAnimals, setLocalAnimals] = useState<PickableAnimal[]>([]);
-
   useEffect(() => {
     if (!userScope) return;
     let cancelled = false;
@@ -57,40 +57,28 @@ export function AnimalPicker({
     };
   }, [userScope, animals]);
 
-  const options: Array<{ value: string; label: string; animal: PickableAnimal }> = [
+  const options: AnimalOption[] = [
     ...localAnimals.map((animal) => ({
       value: `local:${animal.localId}`,
-      label: `${animal.name} · ${animal.species ?? 'Sin especie'} · ${animal.tag_number} (pendiente local)`,
+      label: `${[animal.name, animal.species ?? 'Sin especie', animal.tag_number].filter(Boolean).join(' · ')} (pendiente local)`,
       animal,
     })),
     ...animals.map((animal) => ({
       value: `server:${animal.id}`,
-      label: `${animal.name} · ${animal.species ?? 'Sin especie'} · ${animal.tag_number}`,
-      animal: animal as PickableAnimal,
+      label: [animal.name, animal.species ?? 'Sin especie', animal.tag_number].filter(Boolean).join(' · '),
+      animal,
     })),
   ];
-
   return (
     <div className={className}>
-      <SelectField
-        defaultValue=""
+      <SearchCombobox
         label={label}
         name={name}
-        required
-        onChange={(event) => {
-          const selected = options.find((option) => option.value === event.target.value)?.animal ?? null;
-          onSelect?.(selected);
-        }}
-      >
-        <option disabled value="">
-          {loading ? 'Cargando animales…' : 'Seleccionar animal'}
-        </option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </SelectField>
+        options={options}
+        placeholder="Escribe el nombre, especie o identificación"
+        noResultsText="No se encontraron animales con esa búsqueda."
+        onSelect={(value) => onSelect?.(options.find((option) => option.value === value)?.animal ?? null)}
+      />
       {loading && <Spinner label="Cargando animales…" />}
       {error && <p role="alert">{error}</p>}
       {!loading && !error && options.length === 0 && (

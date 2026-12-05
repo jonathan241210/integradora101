@@ -3,6 +3,7 @@ import type {
   PageMeta,
   StaffAccountDto,
   StaffCreateInput,
+  StaffListQuery,
   StaffOptionsDto,
   StaffUpdateInput,
 } from "./admin-types";
@@ -29,6 +30,7 @@ export type StaffQuery = {
   role: string;
   department_id: string;
   status: "" | "active" | "inactive";
+  sort: NonNullable<StaffListQuery["sort"]>;
   page: number;
 };
 
@@ -66,6 +68,7 @@ export const initialStaffQuery: StaffQuery = {
   role: "",
   department_id: "",
   status: "",
+  sort: "newest",
   page: 1,
 };
 
@@ -210,12 +213,13 @@ export function toStaffUpdateInput(values: StaffFormValues): StaffUpdateInput {
   };
 }
 
-export function toStaffListQuery(query: StaffQuery) {
+export function toStaffListQuery(query: StaffQuery): StaffListQuery {
   return {
     search: query.search.trim(),
     role: query.role,
     department_id: query.department_id,
     status: query.status,
+    sort: query.sort,
     page: query.page,
   };
 }
